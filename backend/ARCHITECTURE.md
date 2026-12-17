@@ -11,13 +11,29 @@ The backend keeps its existing Django app labels (`accounts`, `projects`, `tasks
 - `dashboard/`: read-only aggregate APIs built from the existing project, sprint, and task domains.
 - `common/`: shared API exceptions, pagination, and validators.
 
-Within a domain, `repositories/` contains reusable query logic, `services/` contains transactional business operations, `serializers.py` validates and represents API data, and `views/` adapts HTTP requests and responses. Keep views thin and keep cross-domain read aggregation in dashboard services.
+Within a domain, `selectors.py` owns read queries used by API endpoints, `services/` owns transactional state changes, serializers validate API input and represent output, and `views/` adapts HTTP requests and responses. Keep query construction and business rules out of views. `repositories/` remains for reusable persistence access where it adds a distinct abstraction; do not duplicate selectors there. Keep cross-domain read aggregation in dashboard services/selectors.
+
+The current repository deliberately retains its installed Django app labels and legacy URL prefixes. Moving these modules under a new `apps/` Python namespace would require coordinated settings, migration, deployment, and import changes without improving the domain boundaries, so the reference image's `apps/` container is treated as illustrative rather than a required rename. Existing integer primary keys and migration history are also preserved. Project, task, dashboard, document, and account preference endpoints now use selectors for their key reads and services for their writes; state-changing services are atomic. Some mature endpoint families still contain domain logic and should move to these boundaries as they are next changed, instead of being mechanically relocated all at once.
 
 ## Configuration and local setup
 
-Copy `.env.example` to `.env`, choose `config.settings.development` for local work or `config.settings.production` for deployments, and set `DATABASE_URL` to a PostgreSQL connection string. Development and tests fall back to SQLite when no database URL is set. Production refuses to start without a secret key, allowed hosts, and PostgreSQL URL.
+Copy `.env.example` to `.env`, then use the appropriate settings profile described below. The standard development profile honors `DATABASE_URL` when supplied and otherwise falls back to SQLite. The AWS cloud profile requires a configured `CLOUD_DATABASE_URL`, secret key, and allowed hosts.
 
 Install dependencies with `pip install -r requirements.txt`, apply migrations with `python manage.py migrate`, and run the API with `python manage.py runserver`. Run backend tests with `python -m pytest`. Local demo fixtures can be created with `python manage.py seed_data`; the command refuses to run when `DEBUG=False`.
+
+## Database environments
+
+| Login option | Local API | Settings profile | Launch script |
+| --- | --- | --- | --- |
+| Local · SQLite | `127.0.0.1:8000` | `config.settings.local_sqlite` | `run-local-sqlite.ps1` |
+| Local · MySQL | `127.0.0.1:8003` | `config.settings.local_mysql` | `run-local-mysql.ps1` |
+| Cloud | `127.0.0.1:8004` for local development | `config.settings.cloud` | `run-cloud-profile.ps1` |
+
+Copy `.env.local_mysql.example` to `.env.local_mysql` and set `LOCAL_MYSQL_DATABASE_URL` to your local MySQL database. Copy `.env.cloud.example` to `.env.cloud` to run the cloud profile locally. On AWS, supply `CLOUD_DATABASE_URL`, `SECRET_KEY`, and allowed hosts and origins through the deployment environment. Cloud MySQL uses the RDS CA bundle at `MYSQL_SSL_CA` and verifies the database hostname. For RDS PostgreSQL, configure `sslmode=verify-full` and `sslrootcert` in the URL.
+
+The login dropdown selects the API URL for the current browser tab and signs that tab out when it switches. The local URLs in the table are the development defaults. Set `VITE_API_BASE_URL_CLOUD` to your deployed HTTPS API origin when building the frontend for AWS. Use `VITE_API_BASE_URL_LOCAL_SQLITE` or `VITE_API_BASE_URL_LOCAL_SQL` to override either local URL. If an AWS load balancer terminates HTTPS, set `TASKFLOW_TRUST_HTTPS_PROXY=true` when the proxy is the application's sole ingress and controls `X-Forwarded-Proto`. On Linux, the cloud process can run with `gunicorn --bind 0.0.0.0:8004 config.wsgi:application` and `DJANGO_SETTINGS_MODULE=config.settings.cloud`.
+
+For a new MySQL 8.4 database, [sql/initial_data.sql](sql/initial_data.sql) creates the tables and indexes and loads migration records, permissions, project roles, and default workflow statuses. Import it into an **empty** database with a MySQL client, then run `python manage.py migrate --settings=config.settings.local_mysql` or the cloud equivalent to apply any newer migrations. Django migrations are the source for future schema changes and can also initialize a new database directly. The bootstrap leaves account creation to registration or `createsuperuser`.
 
 ## API documentation
 
@@ -34,7 +50,7 @@ Each endpoint is authenticated and limited to projects visible to the current us
 
 ## Organizations
 
-Registration requires `organization_name` (1–100 non-whitespace characters) and creates the user's first organization atomically. Accounts can belong to at most two organizations. Organization creation locks the user row before checking this limit. Users added through the users API join the actor's current organization. Social signups complete organization creation before accessing the organization.
+Registration requires `organization_name` (1–100 non-whitespace characters) and creates the user's first organization atomically. Accounts default to a two-organization limit; `User.organization_limit` supports an administrative per-account override. Organization creation locks the user row before checking that account's limit, and the directory API returns it for the UI. The override is not writable through profile or user-management APIs. Users added through the users API join the actor's current organization. Social signups complete organization creation before accessing the organization.
 
 - `GET /accounts/organizations/`: current user's organizations, project counts, active organization ID, and limit.
 - `POST /accounts/organizations/` with `{ "name": "Company name" }`: create an empty organization.
@@ -46,15 +62,15 @@ Projects belong to one organization. `visible_projects` and `get_role` enforce t
 
 The organization migrations preserve existing users, projects and documents in a single **Existing organization**, retaining current project memberships. Newly created organizations contain no copied projects or documents. Apply all migrations before starting the updated application.
 
-Organization API coverage is in `accounts/test_organizations.py`. Run the end-to-end browser check with `npm run test:organizations:browser` from `frontend` against a disposable development database and running frontend/API servers (defaults: ports 5174 and 8000).
+Organization API coverage is in `test/accounts/test_organizations.py`. Run the end-to-end browser check with `npm run test:organizations:browser` from `frontend` against a disposable development database and running frontend/API servers (defaults: ports 5174 and 8000).
 
 ## Menu preferences
 
 `GET` and `PUT /accounts/me/navigation/` (also under `/api/v1/accounts/`) read and replace the current user's left-menu overrides in the active organization. The payload is `{ "items": { "settings": { "label": "Preferences", "icon": "star" } } }`. An empty `items` object restores the defaults. Names are limited to 60 characters; menu identifiers and icons are validated against the supported catalog. Routes cannot be changed through preferences.
 
-`NavigationPreference` has one record per user and organization. Members can customize their own menu; preferences never affect other users or organizations. The frontend catalog defines the original names, icons, order and destinations. Configure Taskflow is available under Settings → Administration, alongside Users, Billing & Subscription and Audit Logs. Existing billing and audit settings URLs redirect to their new Administration locations.
+`NavigationPreference` has one record per user and organization. Members can customize their own menu; preferences never affect other users or organizations. The frontend catalog defines the original names, icons, order and destinations. Configure Taskflow is available under Settings → Administration, alongside Billing & Subscription and Audit Logs. Users and team management are under Settings → Users & Teams. Existing billing and audit settings URLs redirect to their new Administration locations.
 
-Run `python -m pytest accounts/test_navigation.py` for API isolation and validation checks, and `npm run test:navigation:browser` from `frontend` for browser coverage against a disposable development database.
+Run `python -m pytest test/accounts/test_navigation.py` for API isolation and validation checks, and `npm run test:navigation:browser` from `frontend` for browser coverage against a disposable development database.
 
 ## Font preferences
 
@@ -62,7 +78,7 @@ Run `python -m pytest accounts/test_navigation.py` for API isolation and validat
 
 Settings → Administration → Font & Size offers a draft preview, Apply, and Reset. Font availability is checked on the user's device. The installed-font button uses the browser's permission-gated Local Font Access API; detected local font names and manual entry remain available when listing is unsupported or denied. No font files or complete font lists are uploaded. Only the selected family and base size are saved.
 
-The authenticated typography provider applies the selected family and base size throughout the app, including dialogs. Root text sizes and `--taskflow-font-scale` keep rem-based and fixed-pixel typography in proportion. Defaults retain the original sizes; signing out clears applied preferences from the document. API tests are in `accounts/test_typography.py`; run `npm run test:typography:browser` against a disposable database for installed-font, fallback, preview, apply, reset, isolation, and layout checks.
+The authenticated typography provider applies the selected family and base size throughout the app, including dialogs. Root text sizes and `--taskflow-font-scale` keep rem-based and fixed-pixel typography in proportion. Defaults retain the original sizes; signing out clears applied preferences from the document. API tests are in `test/accounts/test_typography.py`; run `npm run test:typography:browser` against a disposable database for installed-font, fallback, preview, apply, reset, isolation, and layout checks.
 
 ## Organization/data hardening
 

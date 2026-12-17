@@ -10,7 +10,7 @@ export function ActiveSprintsHeader({ sprintCount }: { sprintCount: number }) {
         </h2>
       </div>
       <Link className="delivery-link" to="/sprint-train">
-        Sprint Train <ArrowUpRight size={15} />
+        Sprint <ArrowUpRight size={15} />
       </Link>
     </div>
   );

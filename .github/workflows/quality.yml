@@ -48,7 +48,7 @@ jobs:
           cache-dependency-path: backend/requirements.lock
       - run: pip install -r requirements.lock
       - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py test accounts projects tasks dashboard tests --noinput
+      - run: python -m pytest test
       - run: python manage.py migrate --noinput
       - run: python manage.py seed_preprod
       - run: python manage.py seed_preprod

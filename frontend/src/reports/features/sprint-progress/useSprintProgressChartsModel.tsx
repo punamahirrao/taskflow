@@ -5,10 +5,6 @@ interface SprintProgressChartsProps {
   tasks: Task[];
   sprints: Sprint[];
 }
-interface LegendProps {
-  color: string;
-  label: string;
-}
 function points(task: Task) {
   const value = Number.parseFloat(task.estimate);
   return Number.isFinite(value) ? value : 0;

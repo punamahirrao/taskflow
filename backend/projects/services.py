@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
 from projects.models import Project, ProjectMembership, ProjectRole
+from tasks.services.workflows import ensure_default_columns
 
 
 @transaction.atomic
@@ -16,9 +17,11 @@ def create_project(*, owner, validated_data):
     )
     owner_role, _ = ProjectRole.objects.get_or_create(role_name=ProjectRole.OWNER)
     ProjectMembership.objects.create(project=project, user=owner, role=owner_role)
+    ensure_default_columns(project)
     return project
 
 
+@transaction.atomic
 def set_default_project(*, user, project):
     from accounts.models import OrganizationMembership
 

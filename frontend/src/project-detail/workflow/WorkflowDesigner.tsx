@@ -138,6 +138,34 @@ export default function WorkflowDesigner({ projectId }: { projectId: number }) {
     setMessage("");
   }
 
+  function detach(source: string, target: string) {
+    update((current) => ({
+      ...current,
+      edges: current.edges.filter((edge) => edge.source !== source || edge.target !== target),
+    }));
+    setConnectFrom("");
+    setMessage("");
+  }
+
+  function edgePath(source: WorkflowNode, target: WorkflowNode) {
+    const startCenter = { x: source.x + 105, y: source.y + 38 };
+    const endCenter = { x: target.x + 105, y: target.y + 38 };
+    const dx = endCenter.x - startCenter.x;
+    const dy = endCenter.y - startCenter.y;
+    if (Math.abs(dx) < 110) {
+      const direction = dy >= 0 ? 1 : -1;
+      const start = { x: startCenter.x, y: startCenter.y + direction * 38 };
+      const end = { x: endCenter.x, y: endCenter.y - direction * 38 };
+      const bend = Math.max(54, Math.abs(dy) * 0.35);
+      return `M ${start.x} ${start.y} C ${start.x} ${start.y + direction * bend}, ${end.x} ${end.y - direction * bend}, ${end.x} ${end.y}`;
+    }
+    const direction = dx > 0 ? 1 : -1;
+    const start = { x: startCenter.x + direction * 105, y: startCenter.y };
+    const end = { x: endCenter.x - direction * 105, y: endCenter.y };
+    const bend = Math.max(64, Math.abs(dx) * 0.38);
+    return `M ${start.x} ${start.y} C ${start.x + direction * bend} ${start.y}, ${end.x - direction * bend} ${end.y}, ${end.x} ${end.y}`;
+  }
+
   async function save() {
     setBusy(true);
     setError("");
@@ -172,7 +200,7 @@ export default function WorkflowDesigner({ projectId }: { projectId: number }) {
       <header className="workflow-header">
         <div>
           <h3>Configure workflow</h3>
-          <p>Arrange stages and connect the transitions people can take.</p>
+          <p>Drag a connector between stages. Click an arrow to remove that transition.</p>
         </div>
         {canManage && (
           <button className="workflow-save" onClick={() => void save()} disabled={busy || !isDirty}>
@@ -230,11 +258,11 @@ export default function WorkflowDesigner({ projectId }: { projectId: number }) {
         <span>
           {connectFrom
             ? `Choose the next stage after ${graph.nodes.find((node) => node.key === connectFrom)?.label}`
-            : "Select Connect on a stage, then choose its destination."}
+            : "Drag a stage’s right connector to another stage, or use Connect and Link here."}
         </span>
       </div>
       <div className="workflow-canvas" aria-label="Workflow diagram">
-        <svg className="workflow-edges" viewBox="0 0 1280 560" aria-hidden="true">
+        <svg className="workflow-edges" viewBox="0 0 1280 560" aria-label="Workflow transitions">
           <defs>
             <marker
               id="workflow-arrow"
@@ -252,11 +280,24 @@ export default function WorkflowDesigner({ projectId }: { projectId: number }) {
             const to = graph.nodes.find((node) => node.key === edge.target);
             if (!from || !to) return null;
             return (
-              <path
-                key={`${edge.source}-${edge.target}`}
-                d={`M ${from.x + 205} ${from.y + 38} C ${from.x + 250} ${from.y + 38}, ${to.x - 45} ${to.y + 38}, ${to.x} ${to.y + 38}`}
-                markerEnd="url(#workflow-arrow)"
-              />
+              <g key={`${edge.source}-${edge.target}`} className="workflow-edge">
+                <title>{`${from.label} to ${to.label}. Click to remove transition.`}</title>
+                <path
+                  className="workflow-edge-hit"
+                  d={edgePath(from, to)}
+                  role="button"
+                  tabIndex={canManage ? 0 : -1}
+                  aria-label={`Remove transition from ${from.label} to ${to.label}`}
+                  onClick={() => canManage && detach(edge.source, edge.target)}
+                  onKeyDown={(event) => {
+                    if (canManage && (event.key === "Enter" || event.key === " ")) {
+                      event.preventDefault();
+                      detach(edge.source, edge.target);
+                    }
+                  }}
+                />
+                <path className="workflow-edge-line" d={edgePath(from, to)} markerEnd="url(#workflow-arrow)" />
+              </g>
             );
           })}
         </svg>
@@ -303,6 +344,35 @@ export default function WorkflowDesigner({ projectId }: { projectId: number }) {
             >
               <Grip size={15} />
             </button>
+            <button
+              className="workflow-port workflow-port-in"
+              type="button"
+              aria-label={`Connect to ${node.label}`}
+              title={`Drop a connection on ${node.label}`}
+              disabled={!canManage || !connectFrom || connectFrom === node.key}
+              onPointerUp={() => connect(node.key)}
+              onClick={() => connectFrom && connect(node.key)}
+            />
+            <button
+              className="workflow-port workflow-port-out"
+              type="button"
+              aria-label={`Drag connection from ${node.label}`}
+              title={`Drag to connect from ${node.label}`}
+              disabled={!canManage}
+              onPointerDown={() => {
+                setConnectFrom(node.key);
+                setSelected(node.key);
+                setMessage("");
+              }}
+              onPointerCancel={() => setConnectFrom("")}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setConnectFrom(node.key);
+                  setSelected(node.key);
+                }
+              }}
+            />
             {canManage && kind === "story" && node.editable ? (
               <input
                 className="workflow-node-name"
@@ -398,7 +468,9 @@ export default function WorkflowDesigner({ projectId }: { projectId: number }) {
                   onClick={() =>
                     update((current) => ({
                       ...current,
-                      edges: current.edges.filter((item) => item !== edge),
+                      edges: current.edges.filter(
+                        (item) => item.source !== edge.source || item.target !== edge.target,
+                      ),
                     }))
                   }
                 >

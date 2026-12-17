@@ -5,6 +5,8 @@ import { useAgileProjectScope } from "../../../common/features/agile/hooks/useAg
 import { useBacklogTasks } from "../../hooks/useBacklogTasks";
 import type { BacklogMode } from "../../entities/backlogControls";
 import { groupBacklogTasks, priorityOrder, type BacklogGroupBy } from "../agile/utils/backlog";
+import { paginateBacklogGroups } from "../../utils/paginateBacklogGroups";
+import type { BacklogPageSize } from "../../entities/backlogPagination";
 
 export function useBacklogPage() {
   const scope = useAgileProjectScope();
@@ -13,6 +15,11 @@ export function useBacklogPage() {
   const [mode, setMode] = useState<BacklogMode>("groom");
   const [groupBy, setGroupBy] = useState<BacklogGroupBy>("project");
   const [search, setSearch] = useState("");
+  const [pagination, setPagination] = useState({
+    projectId: scope.projectId,
+    page: 1,
+    pageSize: 50 as BacklogPageSize,
+  });
   const [captureOpen, setCaptureOpen] = useState(false);
   const [sprints, setSprints] = useState<Sprint[]>([]);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
@@ -69,6 +76,15 @@ export function useBacklogPage() {
     [agile.tasks],
   );
   const grouped = groupBacklogTasks(backlog, scope.projects, groupBy);
+  const visiblePage = paginateBacklogGroups(
+    grouped,
+    pagination.projectId === scope.projectId ? pagination.page : 1,
+    pagination.pageSize,
+  );
+  // Keep the page valid when scope changes or polling removes the last page.
+  if (pagination.projectId !== scope.projectId || pagination.page !== visiblePage.page) {
+    setPagination({ ...pagination, projectId: scope.projectId, page: visiblePage.page });
+  }
   const activeSprint = sprints.find((sprint) => sprint.is_active && !sprint.is_closed);
   const editingTask = agile.tasks.find((task) => task.id === editingTaskId) ?? null;
   const editingProject = editingTask
@@ -80,14 +96,39 @@ export function useBacklogPage() {
     openCapture,
     healthProps: { tasks: agile.tasks, backlog, asOf },
     workspaceProps: {
-      controls: { mode, setMode, groupBy, setGroupBy, search, setSearch },
+      controls: {
+        mode,
+        setMode,
+        groupBy,
+        setGroupBy: (value: BacklogGroupBy) => {
+          setGroupBy(value);
+          setPagination((current) => ({ ...current, page: 1 }));
+        },
+        search,
+        setSearch: (value: string) => {
+          setSearch(value);
+          setPagination((current) => ({ ...current, page: 1 }));
+        },
+        pageSize: pagination.pageSize,
+        setPageSize: (pageSize: BacklogPageSize) =>
+          setPagination((current) => ({ ...current, pageSize, page: 1 })),
+      },
+      pagination: {
+        page: visiblePage.page,
+        pageCount: visiblePage.pageCount,
+        from: visiblePage.from,
+        to: visiblePage.to,
+        total: visiblePage.total,
+        disabled: agile.loading || agile.isReordering,
+        onPageChange: (page: number) => setPagination((current) => ({ ...current, page })),
+      },
       error: agile.error,
       list: {
         loading: agile.loading,
-        backlog,
+        backlog: visiblePage.items,
         tasks: agile.tasks,
         projects: scope.projects,
-        groups: grouped,
+        groups: visiblePage.groups,
         activeSprint,
         sprintBusy: false,
         epicRollups,

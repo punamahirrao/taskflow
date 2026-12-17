@@ -38,8 +38,8 @@ export function AuthPromoSection() {
         <div className="mt-10 grid grid-cols-3 gap-4 text-center">
           {stats.map(([value, label]) => (
             <div key={value} className="rounded-xl bg-white/10 p-4">
-              <p className="text-2xl font-bold">{value}</p>
-              <p className="text-sm text-indigo-100">{t(label)}</p>
+              <p className="text-2xl font-bold text-[#122235]">{value}</p>
+              <p className="text-sm text-[#122235]">{t(label)}</p>
             </div>
           ))}
         </div>

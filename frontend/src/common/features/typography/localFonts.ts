@@ -3,8 +3,8 @@ export interface TypographyPreferences {
   font_size: number;
 }
 export const DEFAULT_TYPOGRAPHY: TypographyPreferences = { font_family: "", font_size: 16 };
-export const DEFAULT_FONT_NAME = "Segoe UI";
-export const DEFAULT_FONT_STACK = '"Segoe UI", Arial, sans-serif';
+export const DEFAULT_FONT_NAME = "Google Sans Flex";
+export const DEFAULT_FONT_STACK = '"Google Sans Flex", "Segoe UI", Arial, sans-serif';
 
 const CANDIDATES = [
   "Segoe UI",
@@ -50,6 +50,7 @@ export function fontStack(family: string) {
 
 export function isLocalFontAvailable(family: string): boolean {
   if (!family.trim()) return true;
+  if (family.trim().toLocaleLowerCase() === DEFAULT_FONT_NAME.toLocaleLowerCase()) return true;
   if (
     /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|inherit|initial|unset)$/i.test(
       family.trim(),
@@ -68,7 +69,8 @@ export function isLocalFontAvailable(family: string): boolean {
 }
 
 export function detectedLocalFonts() {
-  return CANDIDATES.filter(isLocalFontAvailable).sort((a, b) => a.localeCompare(b));
+  return [DEFAULT_FONT_NAME, ...CANDIDATES.filter(isLocalFontAvailable)]
+    .sort((a, b) => a.localeCompare(b));
 }
 
 type LocalFontWindow = Window & { queryLocalFonts?: () => Promise<Array<{ family: string }>> };
@@ -89,5 +91,6 @@ export async function listInstalledFontFamilies(): Promise<string[]> {
     const family = face.family.trim();
     if (family) unique.set(family.toLocaleLowerCase(), family);
   }
+  unique.set(DEFAULT_FONT_NAME.toLocaleLowerCase(), DEFAULT_FONT_NAME);
   return [...unique.values()].sort((a, b) => a.localeCompare(b));
 }

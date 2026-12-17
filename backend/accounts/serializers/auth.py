@@ -59,9 +59,6 @@ class RegisterSerializer(serializers.ModelSerializer):
 class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
-    account_type = serializers.ChoiceField(
-        choices=User.ACCOUNT_TYPES, default="private"
-    )
 
     def validate(self, data):
         email = data.get("email")

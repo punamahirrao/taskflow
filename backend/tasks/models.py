@@ -109,6 +109,10 @@ class Task(models.Model):
                 name="task_project_status_rank_idx",
             ),
             models.Index(fields=("assignee", "due_date"), name="task_assignee_due_idx"),
+            models.Index(
+                fields=("project", "rank", "created_at", "id"),
+                name="task_project_rank_created_idx",
+            ),
         ]
         constraints = [
             models.CheckConstraint(
@@ -138,6 +142,7 @@ class TaskComment(models.Model):
 
     class Meta:
         ordering = ("created_at", "id")
+        indexes = [models.Index(fields=("task", "created_at", "id"), name="comment_task_created_idx")]
 
     def __str__(self):
         return f"Comment on {self.task_id} by {self.author_id or 'deleted user'}"
@@ -158,6 +163,7 @@ class TaskHistory(models.Model):
 
     class Meta:
         ordering = ("-created_at", "-id")
+        indexes = [models.Index(fields=("task", "-created_at", "-id"), name="history_task_created_idx")]
 
     def __str__(self):
         return f"{self.action} on task {self.task_id}"

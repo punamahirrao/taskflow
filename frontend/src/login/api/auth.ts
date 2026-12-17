@@ -1,6 +1,5 @@
 import { apiFetch } from "../../common/api/client";
 import type { AuthResponse } from "../../common/entities/auth";
-import type { User } from "../../common/entities/user";
 import { store } from "../../common/store";
 import { sessionActions } from "../../common/store/sessionSlice";
 import { queryApi } from "../../common/api/queryApi";
@@ -18,11 +17,10 @@ function saveSession(data: AuthResponse) {
 export async function login(
   email: string,
   password: string,
-  accountType: User["account_type"] = "private",
 ): Promise<boolean> {
   const data = await apiFetch<AuthResponse>("/accounts/login/", {
     method: "POST",
-    body: JSON.stringify({ email, password, account_type: accountType }),
+    body: JSON.stringify({ email, password }),
   });
   saveSession(data);
   return !data.user.job_title;

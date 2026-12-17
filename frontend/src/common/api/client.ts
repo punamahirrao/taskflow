@@ -1,7 +1,25 @@
 import type { TokenRefreshResponse } from "../entities/auth";
 import { translate } from "../shared/i18n/translate";
+import { getApiBaseUrl, getBackendEnvironment, type BackendEnvironment } from "./environment";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+type ApiRequestInit = RequestInit & { omitOrganizationHeader?: boolean };
+
+function apiBaseUrl(environment: BackendEnvironment) {
+  const configured = getApiBaseUrl(environment);
+  if (!configured) {
+    throw new Error(
+      "Cloud API URL is not configured. Set VITE_API_BASE_URL_CLOUD in the frontend environment.",
+    );
+  }
+  // The local Django servers listen on IPv4; browsers may resolve localhost to ::1.
+  return configured.replace(/^http:\/\/localhost(?=:)/, "http://127.0.0.1").replace(/\/$/, "");
+}
+
+function assertCurrentEnvironment(environment: BackendEnvironment) {
+  if (environment !== getBackendEnvironment()) {
+    throw new Error("The selected backend changed. Sign in again to continue.");
+  }
+}
 
 async function send(url: string, options: RequestInit): Promise<Response> {
   try {
@@ -14,14 +32,20 @@ async function send(url: string, options: RequestInit): Promise<Response> {
   }
 }
 
-let pendingRefresh: { token: string; promise: Promise<string | null> } | null = null;
+let pendingRefresh: {
+  environment: BackendEnvironment;
+  token: string;
+  promise: Promise<string | null>;
+} | null = null;
 
 export async function refreshAccessToken(): Promise<string | null> {
+  const environment = getBackendEnvironment();
   const refresh = sessionStorage.getItem("refresh_token");
   if (!refresh) return null;
-  if (pendingRefresh?.token === refresh) return pendingRefresh.promise;
+  if (pendingRefresh?.environment === environment && pendingRefresh.token === refresh)
+    return pendingRefresh.promise;
   const promise = (async () => {
-    const response = await send(`${API_BASE_URL}/accounts/token/refresh/`, {
+    const response = await send(`${apiBaseUrl(environment)}/accounts/token/refresh/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh }),
@@ -30,13 +54,14 @@ export async function refreshAccessToken(): Promise<string | null> {
     if (!response.ok)
       throw new Error("Session verification is temporarily unavailable. Please try again.");
     const data = (await response.json()) as TokenRefreshResponse;
+    assertCurrentEnvironment(environment);
     if (!data.access) throw new Error("The server returned an invalid session response.");
     if (sessionStorage.getItem("refresh_token") !== refresh)
       throw new Error("Your session changed. Please retry.");
     sessionStorage.setItem("access_token", data.access);
     return data.access;
   })();
-  pendingRefresh = { token: refresh, promise };
+  pendingRefresh = { environment, token: refresh, promise };
   try {
     return await promise;
   } finally {
@@ -85,17 +110,21 @@ async function errorFrom(response: Response): Promise<Error> {
   return new Error(response.statusText || translate("common.requestFailed"));
 }
 
-export async function apiFetch<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
+export async function apiFetch<T = unknown>(path: string, options: ApiRequestInit = {}): Promise<T> {
+  const environment = getBackendEnvironment();
   const headers = new Headers(options.headers);
   const token = sessionStorage.getItem("access_token");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const organizationId = sessionStorage.getItem("active_organization_id");
-  if (token && organizationId) headers.set("X-Organization-ID", organizationId);
+  if (token && organizationId && !options.omitOrganizationHeader)
+    headers.set("X-Organization-ID", organizationId);
   if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type"))
     headers.set("Content-Type", "application/json");
 
-  const url = `${API_BASE_URL}${path}`;
-  let response = await send(url, { ...options, headers });
+  const url = `${apiBaseUrl(environment)}${path}`;
+  const { omitOrganizationHeader: _omitOrganizationHeader, ...requestOptions } = options;
+  let response = await send(url, { ...requestOptions, headers });
+  assertCurrentEnvironment(environment);
 
   const canRefresh =
     !path.includes("/accounts/login/") &&
@@ -105,9 +134,10 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
     const currentToken = sessionStorage.getItem("access_token");
     const refreshed =
       currentToken && currentToken !== token ? currentToken : await refreshAccessToken();
+    assertCurrentEnvironment(environment);
     if (refreshed) {
       headers.set("Authorization", `Bearer ${refreshed}`);
-      response = await send(url, { ...options, headers });
+      response = await send(url, { ...requestOptions, headers });
     } else {
       clearSession();
       window.location.href = "/login";
@@ -117,6 +147,7 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
 
   if (!response.ok) throw await errorFrom(response);
   const result = response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+  assertCurrentEnvironment(environment);
   if (
     options.method &&
     !["GET", "HEAD", "OPTIONS"].includes(options.method.toUpperCase()) &&
@@ -128,17 +159,20 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
 }
 
 export async function apiFetchBlob(path: string): Promise<Blob> {
+  const environment = getBackendEnvironment();
   const headers = new Headers();
   const token = sessionStorage.getItem("access_token");
   if (token) headers.set("Authorization", `Bearer ${token}`);
   const organizationId = sessionStorage.getItem("active_organization_id");
   if (token && organizationId) headers.set("X-Organization-ID", organizationId);
-  const url = `${API_BASE_URL}${path}`;
+  const url = `${apiBaseUrl(environment)}${path}`;
   let response = await send(url, { headers });
+  assertCurrentEnvironment(environment);
   if (response.status === 401 && !path.includes("/accounts/")) {
     const currentToken = sessionStorage.getItem("access_token");
     const refreshed =
       currentToken && currentToken !== token ? currentToken : await refreshAccessToken();
+    assertCurrentEnvironment(environment);
     if (refreshed) {
       headers.set("Authorization", `Bearer ${refreshed}`);
       response = await send(url, { headers });
@@ -149,5 +183,7 @@ export async function apiFetchBlob(path: string): Promise<Blob> {
     }
   }
   if (!response.ok) throw await errorFrom(response);
-  return response.blob();
+  const result = await response.blob();
+  assertCurrentEnvironment(environment);
+  return result;
 }

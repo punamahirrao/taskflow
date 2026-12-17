@@ -52,13 +52,24 @@ Outside React (api, hooks, utils) use `translate(key, params)` from `src/common/
 ## Organization navigation
 
 Authenticated pages share an organization and project selector. Organization
-Settings manages the two organizations an account can belong to. Switching
+Settings manages the companies an account can access and displays its configured
+membership limit (two by default). Switching
 organizations clears the selected project and reloads the application; projects,
 boards, tasks, and documents are scoped to the active organization.
 
+Selecting a project opens Dashboard with that project selected. The former
+project detail page has been removed; old `/project/:id` links select the project
+and redirect to Dashboard. Edit and Share remain available in Projects for the
+selected project's owners and admins. Boards, Calendar, Documents, and workflow
+settings remain available through their existing navigation.
+
 The sidebar links to Dashboard, My Work, Projects, Backlog, Boards, planning,
 documents, reports, and Settings. User accounts are available under
-Settings → Administration → Users. My Work lives in `src/my-work`; shared
+Settings → Users & Teams → Users. Team management is under Users & Teams → Teams;
+workflow configuration is under Work Management → Workflow Designer. Appearance
+and language share Personal Settings → Preferences, and template options live
+under Templates Library. Old settings URLs redirect to these locations.
+My Work lives in `src/my-work`; shared
 organization section pages live in `src/common/components`.
 
 Administration also contains Billing & Subscription, Audit Logs, and Configure

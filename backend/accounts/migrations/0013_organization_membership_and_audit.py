@@ -158,7 +158,9 @@ class Migration(migrations.Migration):
                 to=settings.AUTH_USER_MODEL,
             ),
         ),
-        migrations.RunPython(migrate_memberships, restore_memberships),
+        # This operation drops or creates the old join table. MySQL cannot
+        # execute that DDL inside the transaction RunPython would normally open.
+        migrations.RunPython(migrate_memberships, restore_memberships, atomic=False),
         migrations.SeparateDatabaseAndState(
             state_operations=[
                 migrations.AlterField(

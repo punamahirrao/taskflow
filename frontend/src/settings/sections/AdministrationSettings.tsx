@@ -1,16 +1,9 @@
 import { useOrganization } from "../../organizations/context/OrganizationContext";
-import { ChevronRight, Settings2, Type, UsersRound } from "lucide-react";
+import { ChevronRight, Settings2, Type } from "lucide-react";
 import { Link } from "react-router-dom";
 import { administrationSections } from "../config/settingsCatalog";
 
 const cards = [
-  {
-    title: "Users",
-    description: "Manage user accounts, organization access and account details.",
-    to: "/users",
-    icon: UsersRound,
-    color: "green",
-  },
   ...administrationSections.map((section) => ({
     ...section,
     to: `/settings/administration/${section.id}`,
@@ -38,7 +31,6 @@ export default function AdministrationSettings() {
     (card) =>
       canManage ||
       ![
-        "/users",
         "/settings/administration/audit-logs",
         "/settings/administration/billing-and-subscription",
       ].includes(card.to),

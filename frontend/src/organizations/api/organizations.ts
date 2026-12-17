@@ -3,7 +3,10 @@ import type { Organization, OrganizationDirectory } from "../entities/organizati
 
 const root = "/accounts/organizations/";
 export const getOrganizations = (signal?: AbortSignal) =>
-  apiFetch<OrganizationDirectory>(root, { signal });
+  apiFetch<OrganizationDirectory>(root, {
+    signal,
+    omitOrganizationHeader: true,
+  });
 export const createOrganization = (name: string) =>
   apiFetch<Organization>(root, { method: "POST", body: JSON.stringify({ name }) });
 export const changeActiveOrganization = (id: number) =>

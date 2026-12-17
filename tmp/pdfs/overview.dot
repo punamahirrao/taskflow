@@ -1,0 +1,13 @@
+digraph G {
+graph [rankdir=LR,bgcolor="transparent",pad="0.1",nodesep="0.16",ranksep="0.52",splines=polyline];
+node [shape=box,style="rounded,filled",fillcolor="#edf4ff",color="#a7bfdc",fontname="Segoe UI",fontsize=15,margin="0.15,0.08"];
+edge [color="#6885a8",fontname="Segoe UI",fontsize=10,arrowhead=crow,arrowsize=0.7];
+org[label="T01 Organization"]; usr[label="T02 User"]; mem[label="T03 OrganizationMembership"];
+prj[label="T04 Project"]; task[label="T08 Task"]; board[label="T13 AgileBoard"]; sprint[label="T19 Sprint"];
+plan[label="T23 PlanningItem"]; doc[label="T28 Document"];
+org -> mem [label="1 : 0..*"]; usr -> mem [label="1 : 0..*"];
+org -> prj [label="1 : 0..*"]; prj -> task [label="1 : 0..*"];
+prj -> board [label="1 : 0..*"]; board -> sprint [label="0..1 : 0..*"];
+sprint -> task [label="0..1 : 0..*"]; org -> plan [label="1 : 0..*"];
+org -> doc [label="1 : 0..*"];
+}

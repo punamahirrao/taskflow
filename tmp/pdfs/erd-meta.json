@@ -1,0 +1,182 @@
+{
+  "panels": [
+    {
+      "index": 0,
+      "title": "Identity & organizations",
+      "color": "#1762c4",
+      "tables": [
+        "accounts_organization",
+        "accounts_user",
+        "accounts_organizationmembership"
+      ],
+      "count": 3
+    },
+    {
+      "index": 1,
+      "title": "Projects & access",
+      "color": "#7442bc",
+      "tables": [
+        "projects_project",
+        "projects_projectrole",
+        "projects_projectmembership",
+        "projects_projectaccessrequest"
+      ],
+      "count": 4
+    },
+    {
+      "index": 2,
+      "title": "Work items & collaboration",
+      "color": "#b33978",
+      "tables": [
+        "tasks_task",
+        "tasks_taskcomment",
+        "tasks_taskhistory",
+        "tasks_task_blocked_by",
+        "tasks_task_related_tasks"
+      ],
+      "count": 5
+    },
+    {
+      "index": 3,
+      "title": "Boards & workflow",
+      "color": "#c26b0d",
+      "tables": [
+        "tasks_agileboard",
+        "tasks_agileboard_members",
+        "tasks_workflowstatus",
+        "tasks_boardcolumn",
+        "tasks_boardcolumnstatus",
+        "projects_projectworkflowgraph"
+      ],
+      "count": 6
+    },
+    {
+      "index": 4,
+      "title": "Sprints & availability",
+      "color": "#168886",
+      "tables": [
+        "tasks_sprint",
+        "tasks_sprintmembercapacity",
+        "tasks_projectabsence",
+        "tasks_projectholiday"
+      ],
+      "count": 4
+    },
+    {
+      "index": 5,
+      "title": "Planning & approvals",
+      "color": "#18854f",
+      "tables": [
+        "projects_planningitem",
+        "projects_planningitem_tasks",
+        "projects_planningitem_release_goals",
+        "projects_releaseapproval"
+      ],
+      "count": 4
+    },
+    {
+      "index": 6,
+      "title": "Documents & resources",
+      "color": "#326ab2",
+      "tables": [
+        "documents_folder",
+        "documents_document",
+        "documents_resourcelink"
+      ],
+      "count": 3
+    },
+    {
+      "index": 7,
+      "title": "Estimator service & imports",
+      "color": "#8650ad",
+      "tables": [
+        "runs_estimationrun",
+        "runs_estimatordocument",
+        "runs_extractedrequirement",
+        "tasks_estimationimport",
+        "tasks_estimationimport_tasks"
+      ],
+      "count": 5
+    },
+    {
+      "index": 8,
+      "title": "Preferences & audit",
+      "color": "#267e80",
+      "tables": [
+        "accounts_navigationpreference",
+        "accounts_typographypreference",
+        "accounts_auditevent"
+      ],
+      "count": 3
+    },
+    {
+      "index": 9,
+      "title": "Django authentication & support",
+      "color": "#5e6b82",
+      "tables": [
+        "auth_group",
+        "auth_permission",
+        "auth_group_permissions",
+        "accounts_user_groups",
+        "accounts_user_user_permissions",
+        "django_content_type",
+        "django_admin_log",
+        "django_session",
+        "django_migrations"
+      ],
+      "count": 9
+    }
+  ],
+  "ids": {
+    "accounts_organization": "T01",
+    "accounts_user": "T02",
+    "accounts_organizationmembership": "T03",
+    "projects_project": "T04",
+    "projects_projectrole": "T05",
+    "projects_projectmembership": "T06",
+    "projects_projectaccessrequest": "T07",
+    "tasks_task": "T08",
+    "tasks_taskcomment": "T09",
+    "tasks_taskhistory": "T10",
+    "tasks_task_blocked_by": "T11",
+    "tasks_task_related_tasks": "T12",
+    "tasks_agileboard": "T13",
+    "tasks_agileboard_members": "T14",
+    "tasks_workflowstatus": "T15",
+    "tasks_boardcolumn": "T16",
+    "tasks_boardcolumnstatus": "T17",
+    "projects_projectworkflowgraph": "T18",
+    "tasks_sprint": "T19",
+    "tasks_sprintmembercapacity": "T20",
+    "tasks_projectabsence": "T21",
+    "tasks_projectholiday": "T22",
+    "projects_planningitem": "T23",
+    "projects_planningitem_tasks": "T24",
+    "projects_planningitem_release_goals": "T25",
+    "projects_releaseapproval": "T26",
+    "documents_folder": "T27",
+    "documents_document": "T28",
+    "documents_resourcelink": "T29",
+    "runs_estimationrun": "T30",
+    "runs_estimatordocument": "T31",
+    "runs_extractedrequirement": "T32",
+    "tasks_estimationimport": "T33",
+    "tasks_estimationimport_tasks": "T34",
+    "accounts_navigationpreference": "T35",
+    "accounts_typographypreference": "T36",
+    "accounts_auditevent": "T37",
+    "auth_group": "T38",
+    "auth_permission": "T39",
+    "auth_group_permissions": "T40",
+    "accounts_user_groups": "T41",
+    "accounts_user_user_permissions": "T42",
+    "django_content_type": "T43",
+    "django_admin_log": "T44",
+    "django_session": "T45",
+    "django_migrations": "T46"
+  },
+  "table_count": 46,
+  "field_count": 315,
+  "fk_count": 86,
+  "join_count": 9
+}

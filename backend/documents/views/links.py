@@ -7,9 +7,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from documents.models import ResourceLink
-from accounts.organizations import require_organization
 from documents.serializers import ResourceLinkSerializer
-from documents.views.common import can_manage, folder_in_location, scoped_items
+from documents.selectors import can_manage, folder_in_location, scoped_items
+from documents.services import create_resource_link, delete_resource_link
+from accounts.organizations import require_organization
 from projects.access import WRITE_TASK_ROLES, get_role, visible_projects
 
 
@@ -47,7 +48,7 @@ class ResourceLinkCreateView(APIView):
                 {"folder_id": "Choose a folder in the selected location."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        resource = ResourceLink.objects.create(
+        resource = create_resource_link(
             name=name[:160],
             url=url,
             project=project,
@@ -72,5 +73,5 @@ class ResourceLinkDetailView(APIView):
                 {"detail": "Only the link owner or project owner can remove it."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        resource.delete()
+        delete_resource_link(resource)
         return Response(status=status.HTTP_204_NO_CONTENT)

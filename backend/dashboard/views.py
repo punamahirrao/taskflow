@@ -12,7 +12,7 @@ from dashboard.serializers import (
     PaginatedTaskSerializer,
     ProjectHealthSerializer,
 )
-from dashboard.services import (
+from dashboard.selectors import (
     active_sprints_for_user,
     my_tasks_for_user,
     overview_for_user,
@@ -107,7 +107,7 @@ class DashboardActivityView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        from dashboard.services import scoped_projects
+        from dashboard.selectors import scoped_projects
         from tasks.models import TaskHistory
 
         projects = scoped_projects(request.user, get_project_id(request))
@@ -142,7 +142,7 @@ class CalendarEventsView(APIView):
     def get(self, request):
         from datetime import date, timedelta
         from rest_framework import serializers
-        from dashboard.services import scoped_projects
+        from dashboard.selectors import scoped_projects
         from tasks.models import Task, Sprint
         from projects.models import PlanningItem
         from accounts.organizations import require_organization

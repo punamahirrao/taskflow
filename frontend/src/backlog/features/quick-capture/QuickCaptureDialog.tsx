@@ -21,6 +21,7 @@ import { QuickCaptureActions } from "../../components/quick-capture/QuickCapture
 export function QuickCaptureDialog({
   projects,
   defaultProjectId,
+  taskOnly = false,
   onClose,
   onCreated,
 }: QuickCaptureDialogProps) {
@@ -83,13 +84,13 @@ export function QuickCaptureDialog({
 
   return (
     <QuickCapturePanel saving={saving} onClose={onClose}>
-      <QuickCaptureHeader onClose={onClose} />
+      <QuickCaptureHeader onClose={onClose} taskOnly={taskOnly} />
       <QuickCaptureForm onSubmit={submit}>
         <QuickCaptureTitleField value={title} onChange={setTitle} />
         <QuickCaptureDescriptionField value={description} onChange={setDescription} />
         <QuickCaptureFieldsGrid>
           <QuickCaptureProject project={project} />
-          <QuickCaptureWorkTypeField value={workType} onChange={setWorkType} />
+          {!taskOnly && <QuickCaptureWorkTypeField value={workType} onChange={setWorkType} />}
           <QuickCapturePriorityField value={priority} onChange={setPriority} />
           <QuickCaptureTagsField value={tagText} onChange={setTagText} />
         </QuickCaptureFieldsGrid>

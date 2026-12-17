@@ -8,11 +8,18 @@ from corsheaders.defaults import default_headers
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-load_dotenv(BASE_DIR / ".env")
+selected_profile = os.environ.get("TASKFLOW_DATA_ENV")
+if selected_profile in {"local_mysql", "cloud"}:
+    load_dotenv(BASE_DIR / f".env.{selected_profile}")
+if selected_profile != "cloud":
+    load_dotenv(BASE_DIR / ".env")
 DATA_ENV = os.environ.get("TASKFLOW_DATA_ENV", "development")
-if DATA_ENV not in {"development", "test", "preprod"}:
-    raise ValueError("TASKFLOW_DATA_ENV must be development, test, or preprod")
-load_dotenv(BASE_DIR / f".env.{DATA_ENV}")
+if DATA_ENV not in {"development", "test", "preprod", "local_mysql", "cloud"}:
+    raise ValueError(
+        "TASKFLOW_DATA_ENV must be development, test, preprod, local_mysql, or cloud"
+    )
+if selected_profile not in {"local_mysql", "cloud"}:
+    load_dotenv(BASE_DIR / f".env.{DATA_ENV}")
 
 BASE_SECRET_KEY = os.environ.get("SECRET_KEY", "insecure-development-only")
 # A token from one data environment must never authenticate a same-ID user in

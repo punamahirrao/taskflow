@@ -116,22 +116,6 @@ export const SettingsHubStyles = createGlobalStyle`
   line-height: 1.6;
   max-width: 490px;
 }
-.settings-banner {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: #e1ecfd;
-  border: 1px solid #dce8fb;
-  padding: 8px 18px;
-  border-radius: 10px;
-  color: #25436d;
-  font-size: calc(12px * var(--taskflow-font-scale, 1));
-  min-width: 270px;
-  line-height: 1.8;
-}
-.settings-banner svg {
-  color: #7293c7;
-}
 .settings-panel {
   border: 1px solid var(--theme-border);
   border-radius: 11px;
@@ -370,11 +354,6 @@ export const SettingsHubStyles = createGlobalStyle`
     max-width: none;
   }
 }
-html[data-theme="night"] .settings-banner {
-  background: #1a3350;
-  border-color: #27476a;
-  color: #b8d1fa;
-}
 html[data-theme="night"] .settings-footer-banner {
   background: #17352d;
   border-color: #285045;
@@ -384,9 +363,6 @@ html[data-theme="night"] .settings-footer-banner p {
   color: #94b5aa;
 }
 @media (max-width: 1300px) {
-  .settings-banner {
-    display: none;
-  }
   .settings-main {
     padding: 24px;
   }

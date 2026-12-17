@@ -12,7 +12,8 @@ from rest_framework.views import APIView
 from documents.models import Document
 from accounts.organizations import require_organization
 from documents.serializers import DocumentSerializer
-from documents.views.common import can_manage, folder_in_location, scoped_items
+from documents.selectors import can_manage, folder_in_location, scoped_items
+from documents.services import create_document, delete_document
 from projects.access import WRITE_TASK_ROLES, get_role, visible_projects
 
 
@@ -50,7 +51,7 @@ class DocumentUploadView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         name = str(request.data.get("name") or Path(upload.name).name).strip()[:255]
-        document = Document.objects.create(
+        document = create_document(
             name=name,
             file=upload,
             size=upload.size,
@@ -77,8 +78,7 @@ class DocumentDetailView(APIView):
                 {"detail": "Only the file owner or project owner can remove it."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        document.file.delete(save=False)
-        document.delete()
+        delete_document(document)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

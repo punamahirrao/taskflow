@@ -95,7 +95,7 @@ export default function ProjectSwitcher({ collapsed = false }: { collapsed?: boo
                   onClick={() => {
                     select(project.id);
                     setOpen(false);
-                    navigate(`/project/${project.id}`);
+                    navigate("/dashboard");
                   }}
                 >
                   <Layers size={16} />

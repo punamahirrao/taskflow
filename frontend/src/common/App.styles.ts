@@ -1,4 +1,5 @@
 import { createGlobalStyle } from "styled-components";
+import { ColorThemeStyles } from "./ColorThemes.styles";
 
 export const AppStyles = createGlobalStyle`
 .theme-swatch {
@@ -414,6 +415,8 @@ html[data-theme="night"] a:focus-visible {
 html[data-theme="night"] [class*="shadow"] {
   --tw-shadow-color: rgb(0 0 0 / 0.32);
 }
+
+${ColorThemeStyles}
 
 /* The selected local family inherits into controls, dialogs and page text. */
 body {

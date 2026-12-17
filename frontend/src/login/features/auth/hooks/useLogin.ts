@@ -2,7 +2,6 @@ import { useState } from "react";
 import { login } from "../../../api/auth";
 import { translate } from "../../../../common/shared/i18n/translate";
 import type { LoginState } from "../../../entities/login";
-import type { User } from "../../../../common/entities/user";
 import { firstValidationError, loginSchema } from "../../../../common/validation/schemas";
 import { useToast } from "../../../../common/features/notifications/useToast";
 
@@ -14,7 +13,6 @@ export function useLogin(): LoginState {
   async function submit(
     email: string,
     password: string,
-    accountType: User["account_type"] = "private",
   ) {
     setError("");
     const validationError = firstValidationError(loginSchema, { email, password });
@@ -25,7 +23,7 @@ export function useLogin(): LoginState {
     }
     setLoading(true);
     try {
-      const needsProfileCompletion = await login(email, password, accountType);
+      const needsProfileCompletion = await login(email, password);
       toast("success", translate("login.signedInToast"));
       return needsProfileCompletion ? "/profile" : "/dashboard";
     } catch (cause) {

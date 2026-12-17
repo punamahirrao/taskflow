@@ -6,6 +6,7 @@ import { BacklogGroupSelect } from "../../components/controls/BacklogGroupSelect
 import { BacklogSearch } from "../../components/controls/BacklogSearch";
 import { BacklogModeSwitcher } from "../../components/controls/BacklogModeSwitcher";
 import { BacklogEstimationHint } from "../../components/controls/BacklogEstimationHint";
+import { BacklogPageSizeSelect } from "../../components/controls/BacklogPageSizeSelect";
 
 export function BacklogControls({
   mode,
@@ -14,12 +15,15 @@ export function BacklogControls({
   setGroupBy,
   search,
   setSearch,
+  pageSize,
+  setPageSize,
 }: BacklogControlsProps) {
   return (
     <>
       <BacklogControlsBar>
         <BacklogControlsHeading />
         <BacklogControlsActions>
+          <BacklogPageSizeSelect value={pageSize} onChange={setPageSize} />
           <BacklogGroupSelect value={groupBy} onChange={setGroupBy} />
           <BacklogSearch value={search} onChange={setSearch} />
           <BacklogModeSwitcher mode={mode} onChange={setMode} />

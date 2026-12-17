@@ -13,9 +13,9 @@ export const settingsLabels = defineLabels(
     "settings.languageDescription":
       "Choose the language used for navigation and supported interface text.",
     "settings.languageSaved": "Language preference saved.",
-    "settings.sprintDisplay": "Sprint Train display",
+    "settings.sprintDisplay": "Sprint display",
     "settings.sprintDisplayDescription":
-      "Choose how many sprints to show in the Sprint Train pipeline.",
+      "Choose how many sprints to show in the Sprint pipeline.",
     "settings.sprintsVisible": "Sprints shown",
     "settings.sprintDisplaySaved": "Sprint display preference saved.",
     "settings.tagline": "Make TaskFlow yours",
@@ -31,9 +31,9 @@ export const settingsLabels = defineLabels(
     "settings.language": "Språk",
     "settings.languageDescription": "Välj språk för navigering och gränssnittstexter som stöds.",
     "settings.languageSaved": "Språkinställningen har sparats.",
-    "settings.sprintDisplay": "Visning av sprinttåg",
+    "settings.sprintDisplay": "Sprintvisning",
     "settings.sprintDisplayDescription":
-      "Välj hur många sprintar som ska visas i sprinttågets flöde.",
+      "Välj hur många sprintar som ska visas i sprintflödet.",
     "settings.sprintsVisible": "Visade sprintar",
     "settings.sprintDisplaySaved": "Inställningen för sprintvisning har sparats.",
     "settings.tagline": "Gör TaskFlow till ditt",

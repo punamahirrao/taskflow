@@ -18,6 +18,7 @@ def validate_board_members(project, members):
     return member_ids
 
 
+@transaction.atomic
 def assign_board_members(board, member_ids, *, include_owner=False):
     """Save board membership, optionally including its owner in the relation."""
     members = set(member_ids)

@@ -75,7 +75,9 @@ export default function OrganizationSettings() {
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        {organizations.length >= limit && <span>You’ve reached the two-organization limit.</span>}
+        {organizations.length >= limit && (
+          <span>You’ve reached your organization limit ({limit}).</span>
+        )}
       </div>
       {error && (
         <p className="organization-error" role="alert">

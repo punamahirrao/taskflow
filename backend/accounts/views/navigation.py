@@ -3,8 +3,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.models import NavigationPreference
 from accounts.organizations import require_organization
+from accounts.selectors import navigation_preference
+from accounts.services import replace_navigation_preference
 
 # Stable identifiers shared with the frontend navigation catalog. Routes stay fixed.
 MENU_IDS = {
@@ -111,18 +112,16 @@ class NavigationPreferencesView(APIView):
 
     def get(self, request):
         organization_id = require_organization(request.user)
-        preference = NavigationPreference.objects.filter(
-            user=request.user, organization_id=organization_id
-        ).first()
+        preference = navigation_preference(request.user, organization_id)
         return Response({"items": preference.items if preference else {}})
 
     def put(self, request):
         organization_id = require_organization(request.user)
         serializer = NavigationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        preference, _ = NavigationPreference.objects.update_or_create(
+        preference = replace_navigation_preference(
             user=request.user,
             organization_id=organization_id,
-            defaults={"items": serializer.validated_data["items"]},
+            items=serializer.validated_data["items"],
         )
         return Response({"items": preference.items})

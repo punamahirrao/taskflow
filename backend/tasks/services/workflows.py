@@ -50,6 +50,13 @@ def ensure_default_columns(project):
             )
 
 
+@transaction.atomic
+def ensure_default_columns_for_projects(projects):
+    """Repair missing project workflow defaults before serving legacy task clients."""
+    for project in projects:
+        ensure_default_columns(project)
+
+
 def available_statuses(project):
     return query_available_statuses(project)
 

@@ -6,7 +6,8 @@ from rest_framework.views import APIView
 from documents.models import Folder
 from accounts.organizations import require_organization
 from documents.serializers import FolderSerializer
-from documents.views.common import can_manage, folder_in_location, scoped_items
+from documents.selectors import can_manage, folder_in_location, scoped_items
+from documents.services import create_folder, delete_folder, rename_folder
 from projects.access import WRITE_TASK_ROLES, get_role, visible_projects
 from django.shortcuts import get_object_or_404
 
@@ -31,7 +32,7 @@ class FolderCreateView(APIView):
                 {"parent_id": "Choose a folder in the selected location."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        folder = Folder.objects.create(
+        folder = create_folder(
             name=name[:120],
             project=project,
             owner=request.user,
@@ -56,8 +57,7 @@ class FolderDetailView(APIView):
             return Response(
                 {"name": "Enter a folder name."}, status=status.HTTP_400_BAD_REQUEST
             )
-        folder.name = name[:120]
-        folder.save(update_fields=["name", "updated_at"])
+        folder = rename_folder(folder, name[:120])
         return Response(FolderSerializer(folder).data)
 
     def delete(self, request, folder_id):
@@ -78,7 +78,7 @@ class FolderDetailView(APIView):
                 },
                 status=status.HTTP_409_CONFLICT,
             )
-        folder.delete()
+        delete_folder(folder)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

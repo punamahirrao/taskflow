@@ -2,7 +2,7 @@ import { Outlet } from "react-router-dom";
 import { ProjectProvider } from "../features/projects/context/ProjectProvider";
 import ProjectSidebar from "../sections/projects/ProjectSidebar";
 import { useState } from "react";
-import TopBar from "./TopBar";
+import { PageHeader } from "../sections/page-header/PageHeader";
 import OrganizationProvider from "../../organizations/context/OrganizationProvider";
 import NavigationProvider from "../features/navigation/NavigationProvider";
 import TypographyProvider from "../features/typography/TypographyProvider";
@@ -24,7 +24,7 @@ function AppLayoutContent() {
       <AppShellStyles />
       <ProjectSidebar collapsed={collapsed} onToggle={toggle} />
       <div className="shell-body">
-        <TopBar />
+        <PageHeader />
         <div className="shell-content">
           <Outlet />
         </div>

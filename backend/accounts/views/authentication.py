@@ -111,12 +111,6 @@ class GoogleLoginView(APIView):
             user.set_unusable_password()
             user.save()
 
-        if user.account_type != "private":
-            return Response(
-                {"detail": "Organization accounts must use Organization login."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         if not user.is_active:
             return Response(
                 {"detail": "This account is disabled."},
@@ -203,12 +197,6 @@ class MicrosoftLoginView(APIView):
             )
             user.set_unusable_password()
             user.save()
-
-        if user.account_type != "private":
-            return Response(
-                {"detail": "Organization accounts must use Organization login."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
 
         if not user.is_active:
             return Response(

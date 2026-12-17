@@ -2,9 +2,9 @@ import { createGlobalStyle } from "styled-components";
 
 export const DeliveryDashboardStyles = createGlobalStyle`
 .delivery-dashboard {
-  --delivery-link: #433bb7;
-  --delivery-added: #a395e6;
-  --delivery-finished: #16866f;
+  --delivery-link: var(--theme-delivery-link, #433bb7);
+  --delivery-added: var(--theme-chart-added, #a395e6);
+  --delivery-finished: var(--theme-chart-finished, #16866f);
   --delivery-subtle: color-mix(in srgb, var(--delivery-link) 5%, var(--theme-surface));
   max-width: 1580px;
   margin-inline: auto;
@@ -64,8 +64,8 @@ export const DeliveryDashboardStyles = createGlobalStyle`
   border-radius: 0.9rem;
   padding: clamp(1rem, 2.75vw, 2rem);
   background:
-    radial-gradient(ellipse at 95% 18%, #404687, transparent 70%),
-    linear-gradient(115deg, #151d38, #25234c);
+    radial-gradient(ellipse at 95% 18%, var(--theme-hero-glow, #404687), transparent 70%),
+    linear-gradient(115deg, var(--theme-hero-start, #151d38), var(--theme-hero-end, #25234c));
   color: #f8f9ff;
 }
 .delivery-hero::before {
@@ -81,7 +81,7 @@ export const DeliveryDashboardStyles = createGlobalStyle`
   overflow-wrap: anywhere;
 }
 .delivery-hero-label {
-  color: #b9c3fa;
+  color: var(--theme-hero-muted, #b9c3fa);
   font-size: 0.76rem;
   font-weight: 650;
 }
@@ -93,7 +93,7 @@ export const DeliveryDashboardStyles = createGlobalStyle`
   letter-spacing: -0.055em;
 }
 .delivery-hero p {
-  color: #d6dcf7;
+  color: var(--theme-hero-muted, #d6dcf7);
   font-size: 0.875rem;
 }
 .delivery-hero-link {
@@ -101,12 +101,12 @@ export const DeliveryDashboardStyles = createGlobalStyle`
   align-items: center;
   gap: 0.45rem;
   margin-top: 0.85rem;
-  color: #adf2d6;
+  color: var(--theme-hero-ring, #adf2d6);
   font-size: 0.8rem;
   font-weight: 700;
 }
 .delivery-hero-link:focus-visible {
-  outline-color: #adf2d6 !important;
+  outline-color: var(--theme-hero-ring, #adf2d6) !important;
 }
 .delivery-hero-ring {
   flex-shrink: 0;
@@ -120,7 +120,7 @@ export const DeliveryDashboardStyles = createGlobalStyle`
   width: 83%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #222b4b;
+  background: var(--theme-hero-end, #222b4b);
   display: grid;
   place-content: center;
   justify-items: center;
@@ -132,7 +132,7 @@ export const DeliveryDashboardStyles = createGlobalStyle`
 }
 .delivery-hero-ring span {
   margin-top: 0.22rem;
-  color: #d6dcf7;
+  color: var(--theme-hero-muted, #d6dcf7);
   font-size: 0.69rem;
 }
 .delivery-metrics {

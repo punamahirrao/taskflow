@@ -9,6 +9,7 @@ class SprintStateError(ValidationException):
     """Raised when a sprint operation is invalid for the sprint's current state."""
 
 
+@transaction.atomic
 def sync_sprint_board(sprint, owner):
     """Keep the optional board attached to an active sprint in sync."""
     if sprint.is_active and not sprint.is_closed:

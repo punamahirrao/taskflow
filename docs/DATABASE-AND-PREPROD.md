@@ -1,5 +1,69 @@
 # Taskflow databases and preprod
 
+## Fictional company histories
+
+The development database contains a fictional two-year product-development scenario
+for **Amazon** and **RAMP Technologies Pvt Ltd**, as of **26 November 2026**.
+These are simulated development records, not either company's actual internal data.
+The empty existing RAMP organization is reused; Amazon is created once. Existing
+unrelated organizations, accounts and work are preserved.
+
+Each company has 40 development staff in five squads. Each squad has a Product
+Owner, Engineering Lead, two Backend Engineers, two Frontend Engineers, a Quality
+Engineer and a Platform Engineer. Administrative/reviewer accounts are outside
+the development headcount.
+
+| Company | Five project workstreams |
+| --- | --- |
+| Amazon | Catalog & Discovery; Cart & Checkout; Payments & Trust; Orders & Fulfillment; Customer & Seller Platform |
+| RAMP | Core HR & Employee Experience; Time, Attendance & Leave; Payroll & Compensation; Talent & Performance; Platform, Integrations & Analytics |
+
+The history begins with the working week of 25 November 2024. Eight quarterly
+stages cover foundations, MVP, pilot feedback, launch, expansion, performance,
+reliability and product refinement. Requirements evolve through distinct
+deliverables, with implementation work linked to its story and quarterly epic.
+
+Per company: 2,405 work items, five boards, 275 sprint records (52 closed, one
+current and two planned per board), 24 monthly releases, eight goals, eight
+milestones, 15 downloadable delivery documents, member capacity and leave.
+Current work includes ready tasks, work in progress, blockers and next-cycle
+ideas. RAMP also includes pilot regressions reopened on their original defects.
+Comments, task transitions, completion dates and release approvals follow the
+historical timeline. No payments, invoices, delivered notifications or AI results
+are fabricated.
+
+Preview without writes:
+
+```powershell
+python manage.py seed_company_history --as-of 2026-11-26
+```
+
+Back up the chosen local SQLite database before first loading the history:
+
+```powershell
+python manage.py backup_database
+python manage.py seed_company_history --as-of 2026-11-26 --apply
+python manage.py check_data_integrity
+```
+
+The command is restricted to local development/test SQLite with `DEBUG=True`.
+It keeps stable record identities in the ignored file
+`backend/.artifacts/company-history-v1-development.json`; retain it with the
+database backup. Reruns reuse IDs and preserve renamed work items and human edits.
+An unfamiliar nonempty target organization or missing previously recorded object
+causes an error rather than an attempted reset or duplicate insertion. Relationships
+reference existing work; carrying or reopening an issue does not copy it.
+
+The reviewer account belongs to these two organizations, respecting the default
+two-organization limit. Administrators can override the membership limit per
+account through `User.organization_limit`; the organization API and UI use that
+account's configured limit. Its generated credentials are stored only in the ignored
+local file `backend/COMPANY-HISTORY-ACCESS.local.md`. Staff accounts have unusable
+passwords until explicitly enabled. Existing account passwords are unchanged.
+The latest counts are in the adjacent ignored `*-summary.json` file.
+
+Regression checks: `python -m pytest test/test/dashboard/test_company_history.py`.
+
 Taskflow retains React/TypeScript/Vite and Django/DRF. This change hardens that architecture rather than replacing the application framework.
 
 ## Choose a data environment
@@ -58,7 +122,7 @@ The Advirid Technologies scenario contains five synthetic users, with Punam as o
 
 Three projects represent development of Taskflow itself: Web Experience, Platform & Identity, and Quality & Delivery. They include 60 work items spanning all nine supported work types, nine boards (including archived boards), 12 historical/current/future sprints, estimates, assignments, priorities, tags, acceptance criteria, comments, history, blockers, escalations, parent/child relationships, dependencies, related tasks, roadmap dates/colors, files, folders, resource links, and personal documents. Releases, goals, milestones and reference templates are linked to work items. Font and colored navigation preferences are populated for each user.
 
-Punam also belongs to **Advirid Sandbox**, which contains an isolated Taskflow experiment project. This demonstrates the two-organization limit and company separation. The test database contains a separately seeded copy of this scenario; it does not contain the original development records.
+Punam also belongs to **Advirid Sandbox**, which contains an isolated Taskflow experiment project. This demonstrates the default two-organization limit and company separation. The test database contains a separately seeded copy of this scenario; it does not contain the original development records.
 
 Billing displays actual organization usage. No payment provider, invoices, paid subscription, external integration, notification delivery, or generated AI result is invented. AI input documents are populated; actual estimation requires the estimator API/worker and its configured provider. Templates currently store reusable briefs/checklists; they do not generate entire projects.
 
@@ -91,7 +155,7 @@ Do not remove task dependency tables when adding related links: their meanings d
 
 ## Verification and ongoing recommendations
 
-Run `npm run check`, `npm run build`, and `npm run test-storybook` in frontend. With preprod API/frontend running, run `npm run test:preprod:browser` to exercise 20 pages, save an icon color and switch organizations in both directions. Backend checks run with `python manage.py test accounts projects tasks dashboard tests --noinput`, `makemigrations --check --dry-run`, and `check_data_integrity`. CI includes a PostgreSQL backend job as well as frontend checks.
+Run `npm run check`, `npm run build`, and `npm run test-storybook` in frontend. With preprod API/frontend running, run `npm run test:preprod:browser` to exercise 20 pages, save an icon color and switch organizations in both directions. Backend checks run with `python -m pytest test`, `makemigrations --check --dry-run`, and `check_data_integrity`. CI includes a PostgreSQL backend job as well as frontend checks.
 
 Before shared production deployment, use PostgreSQL with separate database credentials for each environment, production Django security settings, HTTPS, a secret manager, scheduled backups and a tested restore procedure. SQLite copies are appropriate for local preprod/test; they are not evidence of production concurrency capacity.
 

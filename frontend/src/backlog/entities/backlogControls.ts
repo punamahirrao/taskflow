@@ -1,4 +1,5 @@
 import type { BacklogGroupBy } from "../features/agile/utils/backlog";
+import type { BacklogPageSize } from "./backlogPagination";
 
 export type BacklogMode = "groom" | "estimate";
 export interface BacklogControlsProps {
@@ -8,4 +9,6 @@ export interface BacklogControlsProps {
   setGroupBy: (group: BacklogGroupBy) => void;
   search: string;
   setSearch: (value: string) => void;
+  pageSize: BacklogPageSize;
+  setPageSize: (value: BacklogPageSize) => void;
 }

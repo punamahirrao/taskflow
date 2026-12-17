@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useDialogBehavior } from "../../../common/shared/hooks/useDialogBehavior";
 
 export function QuickCapturePanel({
   children,
@@ -9,6 +10,7 @@ export function QuickCapturePanel({
   saving: boolean;
   onClose: () => void;
 }) {
+  useDialogBehavior(onClose, saving);
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
@@ -20,7 +22,7 @@ export function QuickCapturePanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby="capture-title"
-        className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
       >
         {children}
       </section>

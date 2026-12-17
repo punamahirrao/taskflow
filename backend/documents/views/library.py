@@ -9,7 +9,7 @@ from documents.serializers import (
     ResourceLinkSerializer,
 )
 from documents.views.files import DocumentUploadView
-from documents.views.common import scoped_items
+from documents.selectors import scoped_items
 
 
 class DocumentLibraryView(DocumentUploadView):

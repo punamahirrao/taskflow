@@ -3,16 +3,19 @@ from rest_framework.exceptions import ValidationError
 
 from accounts.models import Organization, OrganizationMembership, User
 
-MAX_ORGANIZATIONS = 2
+
+def organization_limit(user):
+    return user.organization_limit
 
 
 @transaction.atomic
 def create_organization(*, user, name):
     # Serialize creation for this account, including simultaneous requests.
-    User.objects.select_for_update().get(pk=user.pk)
-    if user.organizations.count() >= MAX_ORGANIZATIONS:
+    locked_user = User.objects.select_for_update().get(pk=user.pk)
+    limit = organization_limit(locked_user)
+    if user.organizations.count() >= limit:
         raise ValidationError(
-            {"detail": "You can belong to at most two organizations."}
+            {"detail": f"You can belong to at most {limit} organizations."}
         )
     name = name.strip()
     if not name or len(name) > 100:

@@ -5,6 +5,7 @@ import { BoardFilters } from "./features/directory-filters/BoardFilters";
 import { BoardDirectory } from "./features/board-directory/BoardDirectory";
 import { BoardForm } from "./features/board-form/BoardForm";
 import { useBoardsDirectory } from "./features/hooks/useBoardsDirectory";
+
 export default function BoardsDirectoryPage() {
   const directory = useBoardsDirectory();
   return (

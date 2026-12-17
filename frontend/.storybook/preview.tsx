@@ -1,5 +1,6 @@
 import type { Preview } from "@storybook/react-vite";
 import type { ThemeName } from "../src/common/entities/theme";
+import { THEME_OPTIONS } from "../src/common/entities/theme";
 import { handlers } from "../src/mocks/handlers";
 import { mswLoader } from "msw-storybook-addon/csf3";
 import { setupWorker } from "msw/browser";
@@ -13,11 +14,7 @@ const preview: Preview = {
       toolbar: {
         title: "Theme",
         icon: "paintbrush",
-        items: [
-          { value: "original", title: "Light" },
-          { value: "professional", title: "Professional" },
-          { value: "night", title: "Dark" },
-        ],
+        items: THEME_OPTIONS.map((option) => ({ value: option.id, title: option.name })),
         dynamicTitle: true,
       },
     },

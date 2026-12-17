@@ -4,7 +4,6 @@ import {
   CalendarRange,
   CreditCard,
   FileClock,
-  FolderKanban,
   GitBranch,
   LayoutTemplate,
   Plug,
@@ -31,6 +30,21 @@ export const settingSlug = (label: string) =>
     .replaceAll("/", "-")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+
+// Keep existing bookmarks working while each setting has one navigation entry.
+export const settingsRedirects: Record<string, string> = {
+  "administration/users": "/users",
+  teams: "/settings/users-teams/teams",
+  "project-settings": "/settings/work-management",
+  "personal/theme-light-dark": "/settings/personal/preferences",
+  "personal/language": "/settings/personal/preferences",
+  "work-management/statuses": "/settings/work-management/workflow-designer",
+  "agile/board-templates": "/settings/templates/board-templates",
+  "agile/sprint-templates": "/settings/templates/sprint-templates",
+  "agile/story-points": "/settings/work-management/story-points",
+  "project-planning/project-templates": "/settings/templates/project-templates",
+};
+
 export const settingsCategories: SettingsCategory[] = [
   {
     id: "organizations",
@@ -49,8 +63,6 @@ export const settingsCategories: SettingsCategory[] = [
     items: [
       "Profile",
       "Preferences",
-      "Theme (Light/Dark)",
-      "Language",
       "Time Zone",
       "Notifications",
       "Email Preferences",
@@ -63,26 +75,10 @@ export const settingsCategories: SettingsCategory[] = [
   {
     id: "administration",
     title: "Administration",
-    description: "Manage users, billing, audit logs, menu configuration and typography.",
+    description: "Manage billing, audit logs, menu configuration and typography.",
     icon: ShieldCheck,
     color: "violet",
-    items: ["Users", "Billing & Subscription", "Audit Logs", "Configure Taskflow", "Font & Size"],
-  },
-  {
-    id: "project-settings",
-    title: "Project Settings",
-    description: "Select a project to configure its workflow, columns and project team.",
-    icon: FolderKanban,
-    color: "blue",
-    items: ["Workflow and columns", "Teams"],
-  },
-  {
-    id: "teams",
-    title: "Teams",
-    description: "View project teams, manage members and review team access.",
-    icon: UsersRound,
-    color: "green",
-    items: ["Members", "Project Teams"],
+    items: ["Billing & Subscription", "Audit Logs", "Configure Taskflow", "Font & Size"],
   },
   {
     id: "users-teams",
@@ -127,7 +123,6 @@ export const settingsCategories: SettingsCategory[] = [
     items: [
       "Task Types",
       "Workflow Designer",
-      "Statuses",
       "Transitions",
       "Priorities",
       "Severity Levels",
@@ -146,11 +141,8 @@ export const settingsCategories: SettingsCategory[] = [
     items: [
       "Boards",
       "Sprints",
-      "Board Templates",
-      "Sprint Templates",
       "Definition of Ready",
       "Definition of Done",
-      "Story Points",
       "Velocity Settings",
       "Burndown Settings",
       "Kanban Limits",
@@ -163,7 +155,6 @@ export const settingsCategories: SettingsCategory[] = [
     icon: CalendarRange,
     color: "violet",
     items: [
-      "Project Templates",
       "WBS Settings",
       "Dependency Types",
       "Milestone Types",

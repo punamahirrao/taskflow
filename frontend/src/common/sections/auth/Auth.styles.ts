@@ -115,8 +115,8 @@ export const AuthBrandIcon = styled.span`
   font-size: 1.25rem;
 `;
 
-export const AuthCredit = styled.p`
-  position: absolute;
+export const AuthCredit = styled.p<{ $inFlow: boolean }>`
+  position: ${({ $inFlow }) => ($inFlow ? "static" : "absolute")};
   inset: auto 1.5rem 1rem;
   margin: 0;
   color: var(--theme-muted);

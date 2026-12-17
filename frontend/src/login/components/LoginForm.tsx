@@ -1,7 +1,6 @@
 import type { FormEvent } from "react";
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
 import { Link } from "react-router-dom";
-import type { AccountType } from "../entities/login";
 import { useTranslation } from "../../common/shared/i18n/hooks/useTranslation";
 import {
   AuthField,
@@ -14,11 +13,9 @@ import {
 } from "../../common/sections/auth";
 import {
   LoginAlternative,
-  LoginMicrocopy,
   LoginMicrosoftButton,
   LoginMicrosoftContent,
   LoginOrgButton,
-  LoginOrgSection,
   LoginSocialStack,
   LoginTerms,
   LoginTermsLink,
@@ -26,7 +23,6 @@ import {
 } from "../Login.styles";
 
 interface LoginFormProps {
-  accountType: AccountType;
   email: string;
   setEmail: (value: string) => void;
   password: string;
@@ -42,7 +38,6 @@ interface LoginFormProps {
 }
 
 export function LoginForm({
-  accountType,
   email,
   setEmail,
   password,
@@ -57,16 +52,11 @@ export function LoginForm({
   onOrganizationSSO,
 }: LoginFormProps) {
   const { t } = useTranslation();
-  const isOrganization = accountType === "organization";
 
   return (
     <AuthPanel data-testid="login-panel">
-      <AuthHeading>
-        {isOrganization ? t("login.organizationTitle") : t("login.welcomeTitle")}
-      </AuthHeading>
-      <AuthSubtitle>
-        {isOrganization ? t("login.organizationSubtitle") : t("login.welcomeSubtitle")}
-      </AuthSubtitle>
+      <AuthHeading>{t("login.welcomeTitle")}</AuthHeading>
+      <AuthSubtitle>{t("login.welcomeSubtitle")}</AuthSubtitle>
       <AuthFormElement data-testid="login-form" onSubmit={onSubmit}>
         <AuthField
           id="login-email"
@@ -97,53 +87,41 @@ export function LoginForm({
         </AuthSubmitButton>
       </AuthFormElement>
 
-      {isOrganization ? (
-        <LoginOrgSection>
-          <LoginOrgButton
-            data-testid="organization-sso"
-            type="button"
-            disabled={loading}
-            onClick={onOrganizationSSO}
-          >
-            {t("login.continueOrgSso")}
-          </LoginOrgButton>
-        </LoginOrgSection>
-      ) : (
-        <>
-          <LoginAlternative>{t("login.orContinueWith")}</LoginAlternative>
-          <LoginSocialStack>
-            <GoogleLogin logo_alignment="center" onSuccess={onGoogle} onError={onGoogleError} />
-            <LoginMicrosoftButton
-              data-testid="microsoft-signin"
-              type="button"
-              disabled={!microsoftConfigured || loading}
-              onClick={onMicrosoft}
-              title={microsoftConfigured ? "" : t("login.microsoftEnableHint")}
-            >
-              <LoginMicrosoftContent>
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4">
-                  <path fill="#f25022" d="M1 1h10v10H1z" />
-                  <path fill="#7fba00" d="M13 1h10v10H13z" />
-                  <path fill="#00a4ef" d="M1 13h10v10H1z" />
-                  <path fill="#ffb900" d="M13 13h10v10H13z" />
-                </svg>
-                {t("login.continueMicrosoft")}
-              </LoginMicrosoftContent>
-            </LoginMicrosoftButton>
-            {!microsoftConfigured && (
-              <LoginMicrocopy>{t("login.microsoftNeedsClientId")}</LoginMicrocopy>
-            )}
-          </LoginSocialStack>
-        </>
-      )}
-      {!isOrganization && (
-        <LoginTerms>
-          {t("login.termsNotice")}
-          <LoginTermsLink as={Link} data-testid="register-link" to="/register">
-            {t("login.register")}
-          </LoginTermsLink>
-        </LoginTerms>
-      )}
+      <LoginAlternative>{t("login.orContinueWith")}</LoginAlternative>
+      <LoginSocialStack>
+        <GoogleLogin logo_alignment="center" onSuccess={onGoogle} onError={onGoogleError} />
+        <LoginMicrosoftButton
+          data-testid="microsoft-signin"
+          type="button"
+          disabled={!microsoftConfigured || loading}
+          onClick={onMicrosoft}
+          title={microsoftConfigured ? "" : t("login.microsoftEnableHint")}
+        >
+          <LoginMicrosoftContent>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4">
+              <path fill="#f25022" d="M1 1h10v10H1z" />
+              <path fill="#7fba00" d="M13 1h10v10H13z" />
+              <path fill="#00a4ef" d="M1 13h10v10H1z" />
+              <path fill="#ffb900" d="M13 13h10v10H13z" />
+            </svg>
+            {t("login.continueMicrosoft")}
+          </LoginMicrosoftContent>
+        </LoginMicrosoftButton>
+      </LoginSocialStack>
+      <LoginOrgButton
+        data-testid="organization-sso"
+        type="button"
+        disabled={loading}
+        onClick={onOrganizationSSO}
+      >
+        {t("login.continueOrgSso")}
+      </LoginOrgButton>
+      <LoginTerms>
+        {t("login.termsNotice")}
+        <LoginTermsLink as={Link} data-testid="register-link" to="/register">
+          {t("login.register")}
+        </LoginTermsLink>
+      </LoginTerms>
     </AuthPanel>
   );
 }

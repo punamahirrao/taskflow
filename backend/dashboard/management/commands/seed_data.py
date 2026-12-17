@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from projects.models import Project, ProjectMembership, ProjectRole
 from tasks.models import AgileBoard, Sprint, Task
 from accounts.models import Organization
+from accounts.organizations import organization_limit
 
 
 class Command(BaseCommand):
@@ -65,7 +66,7 @@ class Command(BaseCommand):
             )
         for user in users:
             if not user.organizations.filter(pk=organization.pk).exists():
-                if user.organizations.count() >= 2:
+                if user.organizations.count() >= organization_limit(user):
                     raise CommandError(
                         f"{user.email} has already reached the organization limit."
                     )
@@ -82,9 +83,11 @@ class Command(BaseCommand):
                 name=f"Agile Sample Project {index:02d}",
                 defaults={
                     "description": "A seeded delivery project for local development and API exploration.",
-                    "status": Project.STATUS_IN_PROGRESS
-                    if index <= 8
-                    else Project.STATUS_UPCOMING,
+                    "status": (
+                        Project.STATUS_IN_PROGRESS
+                        if index <= 8
+                        else Project.STATUS_UPCOMING
+                    ),
                 },
             )
             ProjectMembership.objects.get_or_create(
@@ -152,9 +155,9 @@ class Command(BaseCommand):
                     "rank": index,
                     "ready_for_sprint": index % 2 == 0,
                     "assignee": assignee,
-                    "sprint": sprint
-                    if sprint and sprint.project_id == project.id
-                    else None,
+                    "sprint": (
+                        sprint if sprint and sprint.project_id == project.id else None
+                    ),
                     "created_by": owner,
                 },
             )

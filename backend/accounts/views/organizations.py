@@ -1,15 +1,15 @@
-from django.db import transaction
 from django.conf import settings
-from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.models import Organization, User
+from accounts.models import Organization
+from accounts.selectors import organizations_for_user
+from accounts.services import switch_active_organization
 from accounts.organizations import (
-    MAX_ORGANIZATIONS,
+    organization_limit,
     create_organization,
     organization_role,
 )
@@ -39,16 +39,14 @@ class OrganizationListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        organizations = request.user.organizations.annotate(
-            project_count=Count("projects")
-        )
+        organizations = organizations_for_user(request.user)
         return Response(
             {
                 "organizations": OrganizationSerializer(
                     organizations, many=True, context={"request": request}
                 ).data,
                 "active_organization_id": request.user.active_organization_id,
-                "limit": MAX_ORGANIZATIONS,
+                "limit": organization_limit(request.user),
                 "data_environment": settings.DATA_ENV,
             }
         )
@@ -68,8 +66,9 @@ class OrganizationListView(APIView):
 class OrganizationSwitchView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @transaction.atomic
     def post(self, request, pk):
         organization = get_object_or_404(request.user.organizations, pk=pk)
-        User.objects.filter(pk=request.user.pk).update(active_organization=organization)
-        return Response({"active_organization_id": organization.id})
+        organization_id = switch_active_organization(
+            user=request.user, organization=organization
+        )
+        return Response({"active_organization_id": organization_id})

@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
-from django.db.models import Q
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models.functions import Coalesce
 from django.db import transaction
 from django.utils.text import slugify
 from rest_framework import status
@@ -338,6 +339,46 @@ class ProjectBoardColumnsView(APIView):
 class ProjectAgileBoardsView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @staticmethod
+    def with_summary_counts(boards):
+        board_members = AgileBoard.members.through.objects.filter(
+            agileboard_id=OuterRef("pk")
+        ).exclude(user_id=OuterRef("owner_id"))
+        member_count = (
+            board_members.order_by()
+            .values("agileboard_id")
+            .annotate(total=Count("user_id"))
+            .values("total")[:1]
+        )
+        sprint_count = (
+            Sprint.objects.filter(board_id=OuterRef("pk"))
+            .order_by()
+            .values("board_id")
+            .annotate(total=Count("id"))
+            .values("total")[:1]
+        )
+        task_count = (
+            Task.objects.filter(project_id=OuterRef("project_id"))
+            .filter(
+                Q(sprint__board_id=OuterRef("pk")) | Q(sprint__isnull=True)
+            )
+            .order_by()
+            .values("project_id")
+            .annotate(total=Count("id"))
+            .values("total")[:1]
+        )
+        return boards.annotate(
+            member_count_value=Coalesce(
+                Subquery(member_count), Value(0), output_field=IntegerField()
+            ) + 1,
+            sprint_count_value=Coalesce(
+                Subquery(sprint_count), Value(0), output_field=IntegerField()
+            ),
+            task_count_value=Coalesce(
+                Subquery(task_count), Value(0), output_field=IntegerField()
+            ),
+        )
+
     def get_permissions(self):
         permissions = super().get_permissions()
         if self.request.method == "POST":
@@ -353,6 +394,7 @@ class ProjectAgileBoardsView(APIView):
                 .select_related("owner", "project")
                 .prefetch_related("members")
             )
+            boards = self.with_summary_counts(boards)
             if not request.user.is_site_admin:
                 boards = boards.filter(
                     Q(
@@ -387,6 +429,7 @@ class ProjectAgileBoardsView(APIView):
         boards = project.agile_boards.select_related(
             "owner", "project"
         ).prefetch_related("members")
+        boards = self.with_summary_counts(boards)
         if (
             not request.user.is_site_admin
             and get_role(request.user, project) not in EDIT_PROJECT_ROLES
@@ -409,6 +452,7 @@ class ProjectAgileBoardsView(APIView):
             .select_related("owner", "project")
             .prefetch_related("members")
         )
+        boards = self.with_summary_counts(boards)
         if not request.user.is_site_admin:
             boards = boards.filter(
                 Q(

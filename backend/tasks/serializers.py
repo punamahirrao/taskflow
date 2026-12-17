@@ -411,14 +411,20 @@ class AgileBoardSerializer(serializers.ModelSerializer):
         return result
 
     def get_member_count(self, board):
+        if hasattr(board, "member_count_value"):
+            return board.member_count_value
         return board.members.exclude(id=board.owner_id).count() + 1
 
     def get_task_count(self, board):
+        if hasattr(board, "task_count_value"):
+            return board.task_count_value
         return board.project.tasks.filter(
             Q(sprint__board=board) | Q(sprint__isnull=True)
         ).count()
 
     def get_sprint_count(self, board):
+        if hasattr(board, "sprint_count_value"):
+            return board.sprint_count_value
         return board.sprints.count()
 
 

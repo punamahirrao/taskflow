@@ -5,11 +5,13 @@ import { useProjectSharing } from "./features/sharing/hooks/useProjectSharing";
 import { AddProjectMemberForm } from "./sections/sharing/AddProjectMemberForm";
 import { ProjectMembersTable } from "./sections/sharing/ProjectMembersTable";
 import { useTranslation } from "../common/shared/i18n/hooks/useTranslation";
+import { useProjectContext } from "../common/features/projects/context/useProjectContext";
 
 export default function ShareProjectPage() {
   const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
+  const { select } = useProjectContext();
   const state = useProjectSharing(id);
   const {
     project,
@@ -56,7 +58,10 @@ export default function ShareProjectPage() {
       <div className="mx-auto max-w-7xl">
         <button
           type="button"
-          onClick={() => navigate(`/project/${project.id}`)}
+          onClick={() => {
+            select(project.id);
+            navigate("/projects");
+          }}
           className="mb-4 flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
         >
           <ArrowLeft size={16} aria-hidden="true" />

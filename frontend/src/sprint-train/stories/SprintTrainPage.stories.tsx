@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fireEvent, within, waitFor } from "storybook/test";
 import { http, HttpResponse } from "msw";
 import SprintTrainPage from "../SprintTrainPage";
-import TopBar from "../../common/components/TopBar";
+import { PageHeader } from "../../common/sections/page-header/PageHeader";
 import { AppShellStyles } from "../../common/components/AppShell.styles";
 import { OrganizationContext } from "../../organizations/context/OrganizationContext";
 import { NavigationContext } from "../../common/features/navigation/NavigationContext";
@@ -71,7 +71,7 @@ const detailsFixture = planningFixture();
 const assignmentFixture = planningFixture();
 
 const meta = {
-  title: "Sprint Train/Pages/SprintTrainPage",
+  title: "Sprint/Pages/SprintTrainPage",
   component: SprintTrainPage,
   decorators: [
     (Story) => (
@@ -100,7 +100,7 @@ const meta = {
               Taskflow
             </div>
             <div className="shell-body">
-              <TopBar />
+              <PageHeader />
               <div className="shell-content">
                 <Story />
               </div>

@@ -4,7 +4,7 @@ from django.db.models import Count, Exists, F, OuterRef, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
-from dashboard.services import scoped_projects
+from dashboard.selectors import scoped_projects
 from projects.access import visible_projects
 from projects.models import PlanningItem
 from tasks.models import Sprint, Task

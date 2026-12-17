@@ -9,19 +9,22 @@ import {
   Sprout,
   ArrowLeft,
   ArrowUpRight,
-  Mountain,
 } from "lucide-react";
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
-import { administrationSections, settingsCategories, settingSlug } from "./config/settingsCatalog";
+import {
+  administrationSections,
+  settingsCategories,
+  settingsRedirects,
+  settingSlug,
+} from "./config/settingsCatalog";
 import PersonalPreferences from "./sections/PersonalPreferences";
 import AdministrationSettings from "./sections/AdministrationSettings";
-import ProjectSettingsPanel from "./sections/ProjectSettingsPanel";
+import TeamSettingsPanel from "./sections/TeamSettingsPanel";
 import { useProjectContext } from "../common/features/projects/context/useProjectContext";
 import { SettingsHubStyles } from "./SettingsHub.styles";
 import OrganizationSettings from "../organizations/sections/OrganizationSettings";
 import { useOrganization } from "../organizations/context/OrganizationContext";
 import ConfigureTaskflow from "./sections/ConfigureTaskflow";
-import AdministrationSection from "./sections/AdministrationSection";
 import FontSettings from "./sections/FontSettings";
 
 export default function SettingsHubPage() {
@@ -48,25 +51,19 @@ export default function SettingsHubPage() {
       return "/settings/administration/billing-and-subscription";
     if (label === "Configure Taskflow") return "/settings/administration/configure-taskflow";
     if (label === "Font & Size") return "/settings/administration/font-and-size";
-    if (categoryId === "administration") return label === "Users" ? "/users" : null;
-    if (categoryId === "users-teams" && label === "Teams") return "/settings/teams";
+    if (categoryId === "administration") return null;
+    if (categoryId === "users-teams" && label === "Teams") return "/settings/users-teams/teams";
     if (categoryId === "personal" && ["Profile", "Security"].includes(label)) return "/profile";
     if (categoryId === "users-teams" && label === "Users") return "/users";
     if (label === "Reports") return "/reports";
     if (label === "Boards") return "/boards";
     if (label === "Sprints") return "/backlog";
     if (label === "Calendars") return "/calendar";
-    if (
-      categoryId === "work-management" &&
-      ["Workflow Designer", "Statuses"].includes(label) &&
-      selectedId
-    )
+    if (categoryId === "work-management" && label === "Workflow Designer" && selectedId)
       return `/project/${selectedId}/settings`;
     return null;
   };
-  const showPreferences =
-    categoryId === "personal" &&
-    (!setting || ["preferences", "theme-light-dark", "language"].includes(setting));
+  const showPreferences = categoryId === "personal" && (!setting || setting === "preferences");
   const categoryContent =
     categoryId === "organizations" ? (
       <OrganizationSettings />
@@ -78,15 +75,15 @@ export default function SettingsHubPage() {
       <BillingUsage />
     ) : administrationSection?.id === "audit-logs" ? (
       <AuditLog />
-    ) : administrationSection ? (
-      <AdministrationSection section={administrationSection} option={option} />
     ) : categoryId === "administration" ? (
       <AdministrationSettings />
-    ) : categoryId === "project-settings" ? (
-      <ProjectSettingsPanel />
-    ) : categoryId === "teams" ? (
-      <ProjectSettingsPanel teams />
+    ) : categoryId === "users-teams" && setting === "teams" ? (
+      <TeamSettingsPanel />
     ) : null;
+  const redirect = categoryId
+    ? (settingsRedirects[`${categoryId}/${setting}`] ?? settingsRedirects[categoryId])
+    : undefined;
+  if (redirect) return <Navigate replace to={redirect} />;
   if (categoryId === "billing" || categoryId === "audit-logs")
     return (
       <Navigate
@@ -176,14 +173,6 @@ export default function SettingsHubPage() {
                     category?.description ??
                     "Manage your organization, teams and preferences, all in one place.")}
             </p>
-          </div>
-          <div className="settings-banner">
-            <span>
-              Configure today.
-              <br />
-              <b>Build a better tomorrow.</b>
-            </span>
-            <Mountain size={70} strokeWidth={1} />
           </div>
         </header>
         {categoryId && !category ? (

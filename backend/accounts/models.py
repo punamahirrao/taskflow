@@ -10,6 +10,7 @@ class User(AbstractUser):
     ACCOUNT_TYPES = (("private", "Private"), ("organization", "Organization"))
     username = None
     email = models.EmailField(unique=True)
+    organization_limit = models.PositiveSmallIntegerField(default=2)
     account_type = models.CharField(
         max_length=20, choices=ACCOUNT_TYPES, default="private"
     )

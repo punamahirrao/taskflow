@@ -303,7 +303,7 @@ export const SprintTrainStyles = createGlobalStyle`
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Sprint Train page styles: sprint backlog drawer. */
+/* Sprint page styles: sprint backlog drawer. */
 html:not([data-theme="night"]) .sprint-backlog-drawer {
   border-color: #e2e8f0;
   background-color: #ffffff !important;

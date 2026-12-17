@@ -8,12 +8,15 @@ import { AccessRequestInbox } from "./features/access-requests/AccessRequestInbo
 import CreateProjectDialog from "./features/create-project/CreateProjectDialog";
 import { RequestAccessDialog } from "./features/request-access/RequestAccessDialog";
 import { useProjectsPage } from "./features/hooks/useProjectsPage";
+import { EditProjectDialog } from "./components/EditProjectDialog";
+import { SelectedProjectActions } from "./components/SelectedProjectActions";
 
 export default function ProjectsPage() {
   const page = useProjectsPage();
   return (
     <ProjectsPageLayout>
       <ProjectDirectoryToolbar {...page.toolbarProps} />
+      {page.managementProps && <SelectedProjectActions {...page.managementProps} />}
       <AccessRequestInbox onReviewed={page.refreshProjects} />
       {page.loading && <ProjectsLoadingState />}
       {page.error && <ProjectsError message={page.error} />}
@@ -22,6 +25,7 @@ export default function ProjectsPage() {
       <OrganizationProjects {...page.organizationProps} />
       {page.createProps && <CreateProjectDialog {...page.createProps} />}
       {page.requestProps && <RequestAccessDialog {...page.requestProps} />}
+      {page.editProps && <EditProjectDialog {...page.editProps} />}
     </ProjectsPageLayout>
   );
 }

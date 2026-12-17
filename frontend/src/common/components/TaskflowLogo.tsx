@@ -22,7 +22,7 @@ const LogoFrame = styled.span<{ $compact: boolean; $inverse: boolean }>`
   }
 
   .taskflow-wordmark {
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: var(--taskflow-font-family, "Google Sans Flex", "Segoe UI", Arial, sans-serif);
     font-size: var(--taskflow-logo-font-size, 34px);
     font-weight: 750;
     letter-spacing: -0.045em;

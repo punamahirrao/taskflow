@@ -1,6 +1,8 @@
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
+import { getBackendEnvironment, type BackendEnvironment } from "./environment";
 
 export interface DataScope {
+  environment?: BackendEnvironment;
   organizationId: string;
   userId: string;
   projectId: number | null;
@@ -15,6 +17,7 @@ export function dataScope(projectId: number | null = null): DataScope {
     /* An anonymous scope has no cached identity. */
   }
   return {
+    environment: getBackendEnvironment(),
     organizationId: sessionStorage.getItem("active_organization_id") ?? "",
     userId,
     projectId,

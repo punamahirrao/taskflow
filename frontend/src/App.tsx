@@ -17,7 +17,7 @@ const DashboardPage = lazy(() => import("./dashboard/DashboardPage"));
 
 const LoginPage = lazy(() => import("./login/LoginPage"));
 
-const ProjectDetailPage = lazy(() => import("./project-detail/ProjectDetailPage"));
+const SelectedProjectRedirect = lazy(() => import("./projects/SelectedProjectRedirect"));
 
 const ProjectsPage = lazy(() => import("./projects/ProjectsPage"));
 
@@ -134,7 +134,7 @@ function App() {
 
                   <Route path="/users" element={<UsersPage />} />
 
-                  <Route path="/project/:id" element={<ProjectDetailPage />} />
+                  <Route path="/project/:id" element={<SelectedProjectRedirect />} />
 
                   <Route path="/project/:id/settings" element={<ProjectSettingsPage />} />
 

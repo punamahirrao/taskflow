@@ -15,12 +15,13 @@ export function useProjectsPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const userId = useAppSelector((state) => state.session.user?.id);
-  const { projects, loading, error, reload, select, setDefault } = useProjectContext();
+  const { projects, loading, error, reload, selectedId, select, setDefault } = useProjectContext();
   const [actionError, setActionError] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get("q") ?? "";
   const directory = useProjectDirectory(search);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [requesting, setRequesting] = useState<ProjectDirectoryEntry | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [assignedLimit, setAssignedLimit] = useState(PAGE_SIZE);
@@ -41,7 +42,7 @@ export function useProjectsPage() {
 
   function open(id: number) {
     select(id);
-    navigate(`/project/${id}`);
+    navigate("/dashboard");
   }
   async function refreshProjects() {
     await reload();
@@ -77,7 +78,24 @@ export function useProjectsPage() {
     directory.reload();
     toast("success", "Access request sent to the project owner and admins.");
   }
+  const selectedProject = projects.find((project) => project.id === selectedId);
+  const canManageSelected =
+    selectedProject?.my_role === "owner" || selectedProject?.my_role === "admin";
   return {
+    managementProps:
+      selectedProject && canManageSelected
+        ? { project: selectedProject, onEdit: () => setEditingProject(selectedProject) }
+        : null,
+    editProps: editingProject
+      ? {
+          project: editingProject,
+          onClose: () => setEditingProject(null),
+          onUpdated: () => {
+            setEditingProject(null);
+            void refreshProjects();
+          },
+        }
+      : null,
     toolbarProps: {
       search,
       statusFilter,

@@ -8,8 +8,8 @@ export const sprintTrainLabels = defineLabels({
   "sprintTrain.newSprint": "New Sprint",
   "sprintTrain.switchToLightTheme": "Switch to light theme",
   "sprintTrain.switchToNightTheme": "Switch to night theme",
-  "sprintTrain.viewsNav": "Sprint Train views",
-  "sprintTrain.tabWorkflow": "Sprint Train Workflow",
+  "sprintTrain.viewsNav": "Sprint views",
+  "sprintTrain.tabWorkflow": "Sprint Workflow",
   "sprintTrain.teamCapacity": "Team Capacity",
   "sprintTrain.tabDependenciesSingular": "Dependency Matrix ({count} Risk)",
   "sprintTrain.tabDependenciesPlural": "Dependency Matrix ({count} Risks)",
@@ -62,7 +62,7 @@ export const sprintTrainLabels = defineLabels({
   "sprintTrain.teamCapacityEmpty": "Team capacity will appear when stories are assigned.",
   "sprintTrain.dependencyMatrix": "Dependency Matrix",
   "sprintTrain.dependencyMatrixHint": "Sprint stories with unresolved dependencies.",
-  "sprintTrain.noUnresolvedDependencies": "No unresolved dependencies in the sprint train.",
+  "sprintTrain.noUnresolvedDependencies": "No unresolved dependencies in the sprint.",
 
   // Global backlog drawer
   "sprintTrain.globalBacklogDrawerAria": "Global backlog drawer",

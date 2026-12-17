@@ -13,6 +13,8 @@ const meta = {
     setGroupBy: fn(),
     search: "",
     setSearch: fn(),
+    pageSize: 50,
+    setPageSize: fn(),
   },
   parameters: {
     docs: {

@@ -54,7 +54,7 @@ try {
   assert.equal(await rail.getByRole("link", { name: "Audit Logs", exact: true }).count(), 0);
   await rail.getByRole("link", { name: "Administration", exact: true }).click();
   await page.getByRole("region", { name: "Administration options" }).waitFor();
-  assert.equal(await page.locator(".settings-main .settings-category-card").count(), 5);
+  assert.equal(await page.locator(".settings-main .settings-category-card").count(), 4);
   await page.getByRole("link", { name: /^Billing & Subscription Your organization/ }).click();
   await page.getByRole("link", { name: "Plan Details", exact: true }).click();
   await page.getByRole("heading", { name: "Plan Details", exact: true }).waitFor();

@@ -1,9 +1,17 @@
-import { BriefcaseBusiness, Check, Moon, Sun } from "lucide-react";
+import { BriefcaseBusiness, Check, Moon, Palette, Sun } from "lucide-react";
 import type { ThemeName, ThemeOption } from "../../common/entities/theme";
 import { THEME_OPTIONS } from "../../common/entities/theme";
 import { useTranslation } from "../../common/shared/i18n/hooks/useTranslation";
 
-const ICONS = { original: Sun, professional: BriefcaseBusiness, night: Moon };
+const ICONS = {
+  original: Sun,
+  professional: BriefcaseBusiness,
+  night: Moon,
+  blue: Palette,
+  amber: Palette,
+  green: Palette,
+  purple: Palette,
+};
 
 interface ThemePickerProps {
   selected: ThemeName;

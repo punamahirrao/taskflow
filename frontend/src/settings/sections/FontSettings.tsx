@@ -130,8 +130,8 @@ function FontEditor() {
             ))}
           </datalist>
           <p id="local-font-help" className="font-help">
-            Choose a font detected on this device, or type the name of an installed font. Leave
-            blank to use the default.
+            Google Sans Flex is included with Taskflow. You can also choose a font detected on
+            this device, or enter an installed font name. Leave blank to use the default.
           </p>
           {!validFont && (
             <p role="status" className="font-validation">

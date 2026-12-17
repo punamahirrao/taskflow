@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("../assets/fonts/google-sans-flex/GoogleSansFlex-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Google Sans Flex", "Segoe UI", Arial, sans-serif;
+}
+
+:root {
+  --taskflow-font-family: "Google Sans Flex", "Segoe UI", Arial, sans-serif;
+}
+
 @theme inline {
   --color-canvas: var(--theme-canvas);
   --color-surface: var(--theme-surface);

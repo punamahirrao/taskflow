@@ -45,6 +45,13 @@ class EstimatorDocument(models.Model):
 
     class Meta:
         ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("project_id", "source_document_id"),
+                condition=models.Q(source_document_id__isnull=False),
+                name="estimator_project_source_document_uniq",
+            )
+        ]
 
 
 class ExtractedRequirement(models.Model):
