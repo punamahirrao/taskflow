@@ -2,6 +2,8 @@
 .env*
 **/.env*
 !**/.env*.example
+# Cloud signing credentials are read from this ignored local file.
+backend/.env.cloud
 
 # Python bytecode and tool caches
 __pycache__/

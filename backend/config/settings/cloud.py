@@ -7,10 +7,12 @@ os.environ["TASKFLOW_DATA_ENV"] = "cloud"
 from django.core.exceptions import ImproperlyConfigured
 
 from .production import *  # noqa: F403
-from .base import SECRET_KEY as PROFILE_SECRET_KEY
 
-# Use a distinct signing key even if environments share a root secret.
-SECRET_KEY = PROFILE_SECRET_KEY
+SECRET_KEY = os.environ.get("CLOUD_SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "Set CLOUD_SECRET_KEY in the environment or backend/.env.cloud."
+    )
 
 if os.environ.get("TASKFLOW_TRUST_HTTPS_PROXY") == "true":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
