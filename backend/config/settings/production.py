@@ -5,7 +5,9 @@ import os
 from .base import *  # noqa: F403
 
 DEBUG = False
-SECRET_KEY = os.environ["SECRET_KEY"]
+SECRET_KEY = os.environ.get(f"{DATA_ENV.upper()}_SECRET_KEY") or os.environ.get(  # noqa: F405
+    "SECRET_KEY", ""
+)
 ALLOWED_HOSTS = [
     host.strip() for host in os.environ["ALLOWED_HOSTS"].split(",") if host.strip()
 ]
@@ -17,6 +19,11 @@ if not ALLOWED_HOSTS:
     )
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL must be configured for production.")
+if DATABASES["default"]["ENGINE"] not in {  # noqa: F405
+    "django.db.backends.mysql",
+    "django.db.backends.postgresql",
+}:
+    raise RuntimeError("Production requires a MySQL or PostgreSQL database.")
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()

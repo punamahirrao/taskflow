@@ -9,6 +9,7 @@ import { clearAuthSession } from "../../common/store/auth";
 
 export function BackendEnvironmentSelect() {
   const environment = getBackendEnvironment();
+  if (BACKEND_ENVIRONMENTS.length === 1) return null;
 
   function changeEnvironment(value: BackendEnvironment) {
     if (value === environment) return;

@@ -1,6 +1,10 @@
-export const BACKEND_ENVIRONMENTS = ["local-sqlite", "cloud", "local-sql"] as const;
+const supportedEnvironments = ["local-sqlite", "cloud", "local-sql"] as const;
 
-export type BackendEnvironment = (typeof BACKEND_ENVIRONMENTS)[number];
+export type BackendEnvironment = (typeof supportedEnvironments)[number];
+
+export const BACKEND_ENVIRONMENTS: readonly BackendEnvironment[] = import.meta.env.DEV
+  ? supportedEnvironments
+  : ["cloud"];
 
 const storageKey = "taskflow:backend-environment";
 
@@ -8,14 +12,22 @@ export function getBackendEnvironment(): BackendEnvironment {
   const stored = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(storageKey);
   return BACKEND_ENVIRONMENTS.includes(stored as BackendEnvironment)
     ? (stored as BackendEnvironment)
-    : "local-sqlite";
+    : import.meta.env.DEV
+      ? "local-sqlite"
+      : "cloud";
 }
 
 export function setBackendEnvironment(environment: BackendEnvironment) {
+  if (!BACKEND_ENVIRONMENTS.includes(environment)) {
+    throw new Error("This backend environment is unavailable in this build.");
+  }
   sessionStorage.setItem(storageKey, environment);
 }
 
 export function getApiBaseUrl(environment = getBackendEnvironment()): string {
+  if (!BACKEND_ENVIRONMENTS.includes(environment)) {
+    throw new Error("This backend environment is unavailable in this build.");
+  }
   switch (environment) {
     case "local-sqlite":
       return (

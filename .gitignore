@@ -35,8 +35,11 @@ venv/
 *.log
 ai-estimator-backend/uploads/
 backend/backups/
-backend/db.*.sqlite3
-backend/production-settings-check.sqlite3
+# Local databases, SQLite sidecars, and database backup files.
+*.sqlite*
+*.db
+*.db-*
+*.db.*
 backend/media/
 backend/PREPROD-ACCESS.local.md
 backend/*-ACCESS.local.md
