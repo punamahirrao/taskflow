@@ -1,5 +1,6 @@
 import { useState } from "react";
 import styled from "styled-components";
+import placeholderImage from "../../assets/avatar-placeholder.svg";
 
 const AvatarFrame = styled.span`
   display: inline-flex;
@@ -10,7 +11,7 @@ const AvatarFrame = styled.span`
   overflow: hidden;
   border-radius: 50%;
   background: color-mix(in srgb, var(--theme-accent) 12%, var(--theme-surface));
-  color: var(--theme-accent);
+  color: var(--theme-text);
   font-weight: 600;
   line-height: 1;
   vertical-align: middle;
@@ -30,6 +31,7 @@ interface AvatarProps {
   photoUrl?: string | null;
   size?: number;
   initials?: string;
+  placeholder?: boolean;
 }
 
 function resolvePhotoUrl(photoUrl?: string | null) {
@@ -43,9 +45,16 @@ function resolvePhotoUrl(photoUrl?: string | null) {
   }
 }
 
-export default function Avatar({ name, photoUrl, size = 40, initials }: AvatarProps) {
+export default function Avatar({
+  name,
+  photoUrl,
+  size = 40,
+  initials,
+  placeholder = false,
+}: AvatarProps) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
-  const source = resolvePhotoUrl(photoUrl);
+  const isPlaceholder = placeholder || !name.trim();
+  const source = isPlaceholder ? null : resolvePhotoUrl(photoUrl);
   const words = name.trim().split(/\s+/);
   const fallback =
     initials ||
@@ -63,7 +72,9 @@ export default function Avatar({ name, photoUrl, size = 40, initials }: AvatarPr
         fontSize: Math.max(12, size * 0.32),
       }}
     >
-      {source && source !== failedSource ? (
+      {isPlaceholder ? (
+        <img src={placeholderImage} alt="" />
+      ) : source && source !== failedSource ? (
         <img key={source} src={source} alt="" onError={() => setFailedSource(source)} />
       ) : (
         fallback

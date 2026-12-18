@@ -110,19 +110,12 @@ export function WorkflowConfigDialog({
   }
 
   async function moveColumn(column: BoardColumn, direction: -1 | 1) {
-    if (!workflow) return;
+    if (!workflow?.can_manage || busy) return;
     const ordered = [...workflow.columns].sort((a, b) => a.position - b.position);
     const index = ordered.findIndex((item) => item.id === column.id);
     const other = ordered[index + direction];
     if (!other) return;
-    await run(async () => {
-      const update = (id: number, position: number) =>
-        boardMode
-          ? updateAgileBoardColumn(projectId, boardId!, id, { position })
-          : updateBoardColumn(projectId, id, { position });
-      await update(column.id, other.position);
-      await update(other.id, column.position);
-    });
+    await saveColumn(column, { position: index + direction });
   }
 
   const orderedColumns = [...(workflow?.columns ?? [])].sort((a, b) => a.position - b.position);
@@ -283,7 +276,7 @@ export function WorkflowConfigDialog({
                       type="button"
                       title={t("boards.moveColumnUp")}
                       aria-label={t("boards.moveColumnUp")}
-                      disabled={busy || index === 0}
+                      disabled={busy || !workflow?.can_manage || index === 0}
                       onClick={() => void moveColumn(column, -1)}
                       className="rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
                     >
@@ -293,7 +286,9 @@ export function WorkflowConfigDialog({
                       type="button"
                       title={t("boards.moveColumnDown")}
                       aria-label={t("boards.moveColumnDown")}
-                      disabled={busy || index === orderedColumns.length - 1}
+                      disabled={
+                        busy || !workflow?.can_manage || index === orderedColumns.length - 1
+                      }
                       onClick={() => void moveColumn(column, 1)}
                       className="rounded p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
                     >

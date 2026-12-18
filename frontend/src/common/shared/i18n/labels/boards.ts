@@ -55,10 +55,10 @@ export const boardsLabels = defineLabels(
     "boards.activeSprintAndBacklog": "Active sprint + backlog",
     "boards.allWork": "All work",
     "boards.refreshAria": "Refresh board",
-    "boards.blockedOne":
-      "{count} item is blocked. Surface the dependency in stand-up and clear the path.",
-    "boards.blockedMany":
-      "{count} items are blocked. Surface the dependency in stand-up and clear the path.",
+    "boards.blockedIndicatorTitle":
+      "Marked blocked: open task details to change the Blocked checkbox.",
+    "boards.blockedDependencyHint":
+      "Some linked dependencies are unfinished. The Blocked checkbox controls the red indicator.",
     "boards.sprintModeNotice":
       "Showing work assigned to active sprints plus the backlog, across the selected project scope.",
     "boards.tuneWorkflow": "Tune this workflow",

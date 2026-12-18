@@ -32,6 +32,7 @@ function SprintStoryContent({
   backlogDrawerOpen = false,
   drawerClassName = "",
   open = true,
+  hasOpenDependencies,
 }: SprintStoryDetailsDrawerProps) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -157,7 +158,12 @@ function SprintStoryContent({
       drawerClassName={drawerClassName}
       open={open}
     >
-      <StoryDetailsHeader task={task} onUpdate={onUpdate} onClose={onClose} />
+      <StoryDetailsHeader
+        task={task}
+        onUpdate={onUpdate}
+        onClose={onClose}
+        hasOpenDependencies={hasOpenDependencies}
+      />
       <StoryDetailsTabs activeTab={activeTab} commentCount={comments.length} onTab={setActiveTab} />
       {activityError && <StoryActivityError message={activityError} />}
       {activeTab === "details" && (

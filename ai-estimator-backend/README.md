@@ -15,7 +15,7 @@ TaskFlow project document
   → persisted result and total estimate for review
 ```
 
-The final TaskFlow backlog/sprint insertion step is intentionally not implemented. The current UI's “create in project” controls remain mock-only.
+The host Taskflow API imports reviewed estimates into the project backlog as stories or epics with child stories. It validates project permissions and records each imported run so retries do not duplicate work items. The estimator service itself does not create host tasks or assign them to sprints. Automated test-case generation is not implemented.
 
 ## Configure
 

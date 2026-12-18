@@ -6,7 +6,6 @@ import type { BoardColumnGroup } from "./boards";
 export interface BoardWorkflowProps {
   message: string;
   error: string;
-  blockedCount: number;
   loading: boolean;
   columns: BoardColumnGroup[];
   tasks: Task[];

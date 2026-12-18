@@ -13,6 +13,7 @@ import type { MouseEvent, KeyboardEvent } from "react";
 import type { ProjectMember } from "../../../common/entities/project";
 import type { Task, WorkItemReadiness, WorkItemRollup } from "../entities/task";
 import { useTranslation } from "../../../common/shared/i18n/hooks/useTranslation";
+import Avatar from "../../../common/components/Avatar";
 
 export type SprintAction = "plan" | "add" | "backlog";
 
@@ -72,11 +73,14 @@ export function WorkItemCard({
       `${second.first_name} ${second.last_name}`,
     ),
   );
-  const initials = task.assignee_name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2);
+  const assigneeAvatar = (
+    <Avatar
+      name={task.assignee_name || t("agile.unassigned")}
+      photoUrl={task.assignee_photo_url}
+      placeholder={task.assignee == null}
+      size={compact ? 28 : 32}
+    />
+  );
 
   function openCard() {
     onEdit?.();
@@ -114,19 +118,7 @@ export function WorkItemCard({
                       ? t("agile.assignMember")
                       : t("agile.changeAssignee", { name: task.assignee_name })}
                   </span>
-                  {task.assignee_photo_url ? (
-                    <img
-                      src={task.assignee_photo_url}
-                      alt={task.assignee_name}
-                      className="size-full object-cover"
-                    />
-                  ) : task.assignee !== null ? (
-                    <span className="text-[calc(9px*var(--taskflow-font-scale,1))] font-semibold text-indigo-700">
-                      {initials}
-                    </span>
-                  ) : (
-                    <UserRound size={13} />
-                  )}
+                  {assigneeAvatar}
                 </summary>
                 <div className="absolute bottom-full left-0 z-30 mb-2 max-h-64 w-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
                   <button
@@ -174,19 +166,7 @@ export function WorkItemCard({
                 title={task.assignee_name || t("agile.unassigned")}
                 className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-500"
               >
-                {task.assignee_photo_url ? (
-                  <img
-                    src={task.assignee_photo_url}
-                    alt={task.assignee_name}
-                    className="size-full object-cover"
-                  />
-                ) : task.assignee !== null ? (
-                  <span className="text-[calc(9px*var(--taskflow-font-scale,1))] font-semibold text-indigo-700">
-                    {initials}
-                  </span>
-                ) : (
-                  <UserRound size={13} />
-                )}
+                {assigneeAvatar}
               </span>
             )}
             <Title
@@ -375,19 +355,7 @@ export function WorkItemCard({
                 ? t("agile.assignMember")
                 : t("agile.changeAssignee", { name: task.assignee_name })}
             </span>
-            {task.assignee_photo_url ? (
-              <img
-                src={task.assignee_photo_url}
-                alt={task.assignee_name}
-                className="h-full w-full object-cover"
-              />
-            ) : task.assignee !== null ? (
-              <span className="text-[calc(10px*var(--taskflow-font-scale,1))] font-semibold text-indigo-700">
-                {initials}
-              </span>
-            ) : (
-              <UserRound size={15} aria-hidden="true" />
-            )}
+            {assigneeAvatar}
           </summary>
           <div className="absolute bottom-full right-0 z-30 mb-2 max-h-64 w-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
             <button
@@ -450,19 +418,7 @@ export function WorkItemCard({
           title={task.assignee_name || t("agile.unassigned")}
           className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-500"
         >
-          {task.assignee_photo_url ? (
-            <img
-              src={task.assignee_photo_url}
-              alt={task.assignee_name}
-              className="h-full w-full object-cover"
-            />
-          ) : task.assignee !== null ? (
-            <span className="text-[calc(10px*var(--taskflow-font-scale,1))] font-semibold text-indigo-700">
-              {initials}
-            </span>
-          ) : (
-            <UserRound size={15} aria-hidden="true" />
-          )}
+          {assigneeAvatar}
         </span>
       )}
     </article>

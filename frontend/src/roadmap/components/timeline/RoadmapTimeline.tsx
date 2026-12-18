@@ -18,6 +18,7 @@ import {
   type PointerEvent,
 } from "react";
 import Avatar from "../../../common/components/Avatar";
+import { translate } from "../../../common/shared/i18n/translate";
 import type { Task } from "../../../features/tasks/entities/task";
 import {
   dayNumber,
@@ -766,11 +767,12 @@ export default function RoadmapTimeline({
                           <span className="roadmap-bar-title">
                             {node.task.title} <em>({progress.percent}%)</em>
                           </span>
-                          {barWidth >= 70 && node.task.assignee_name && (
+                          {barWidth >= 70 && (
                             <span className="roadmap-bar-assignees">
                               <Avatar
-                                name={node.task.assignee_name}
+                                name={node.task.assignee_name || translate("agile.unassigned")}
                                 photoUrl={node.task.assignee_photo_url}
+                                placeholder={node.task.assignee == null}
                                 size={20}
                               />
                             </span>

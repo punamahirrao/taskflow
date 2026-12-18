@@ -107,15 +107,15 @@ export function LoginForm({
             {t("login.continueMicrosoft")}
           </LoginMicrosoftContent>
         </LoginMicrosoftButton>
+        <LoginOrgButton
+          data-testid="organization-sso"
+          type="button"
+          disabled={loading}
+          onClick={onOrganizationSSO}
+        >
+          {t("login.continueOrgSso")}
+        </LoginOrgButton>
       </LoginSocialStack>
-      <LoginOrgButton
-        data-testid="organization-sso"
-        type="button"
-        disabled={loading}
-        onClick={onOrganizationSSO}
-      >
-        {t("login.continueOrgSso")}
-      </LoginOrgButton>
       <LoginTerms>
         {t("login.termsNotice")}
         <LoginTermsLink as={Link} data-testid="register-link" to="/register">

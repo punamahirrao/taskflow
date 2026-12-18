@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.utils.text import slugify
 
+from projects.models import Project
 from tasks.models import BoardColumn, BoardColumnStatus, WorkflowStatus
 from tasks.repositories.workflows import (
     append_status_assignment,
@@ -10,7 +11,6 @@ from tasks.repositories.workflows import (
     status_key_exists,
 )
 
-
 DEFAULT_COLUMNS = (
     ("backlog", "Backlog", "Planning"),
     ("todo", "To Do", "Active work"),
@@ -19,6 +19,23 @@ DEFAULT_COLUMNS = (
     ("waiting", "Waiting", "Waiting"),
     ("done", "Done", "Complete"),
 )
+
+
+@transaction.atomic
+def move_board_column(column, position):
+    """Move within one board (or project defaults), repairing gaps and tied ranks."""
+    Project.objects.select_for_update().get(pk=column.project_id)
+    ordered = list(
+        BoardColumn.objects.select_for_update()
+        .filter(project_id=column.project_id, board_id=column.board_id)
+        .exclude(pk=column.pk)
+        .order_by("position", "id")
+    )
+    ordered.insert(min(position, len(ordered)), column)
+    for index, item in enumerate(ordered):
+        item.position = index
+    BoardColumn.objects.bulk_update(ordered, ["position"])
+    return column
 
 
 @transaction.atomic

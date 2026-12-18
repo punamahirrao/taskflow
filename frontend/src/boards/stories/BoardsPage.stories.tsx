@@ -96,6 +96,56 @@ export const KeyboardTaskDetails: Story = {
   },
 };
 
+export const BlockedIndicatorsAndControl: Story = {
+  beforeEach: () => {
+    tasks.find((task) => task.id === 401)!.blocked = true;
+    tasks.find((task) => task.id === 403)!.blocked = true;
+    tasks.find((task) => task.id === 403)!.blocked_by = [401];
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const manuallyBlocked = await canvas.findByTestId("board-task-401");
+    const dependencyBlocked = await canvas.findByTestId("board-task-403");
+    await expect(within(manuallyBlocked).getByRole("img", { name: "Blocked" })).toBeVisible();
+    await expect(within(dependencyBlocked).getByRole("img", { name: "Blocked" })).toBeVisible();
+    await expect(canvas.queryByText(/Surface the dependency in stand-up/)).not.toBeInTheDocument();
+    await userEvent.click(manuallyBlocked);
+    const checkbox = await canvas.findByRole("checkbox", { name: "Blocked" });
+    await expect(checkbox).toBeChecked();
+    await userEvent.click(checkbox);
+    await waitFor(() => expect(checkbox).not.toBeChecked());
+    await expect(
+      within(manuallyBlocked).queryByRole("img", { name: "Blocked" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /close story details/i }));
+    await waitFor(() =>
+      expect(canvas.queryByTestId("sprint-story-details")).not.toBeInTheDocument(),
+    );
+    await userEvent.click(dependencyBlocked);
+    const dependencyCheckbox = await canvas.findByRole("checkbox", {
+      name: "Blocked",
+    });
+    await expect(dependencyCheckbox).toBeChecked();
+    await expect(canvas.getByText(/Some linked dependencies are unfinished/)).toBeVisible();
+    await expect(within(dependencyBlocked).getByRole("img", { name: "Blocked" })).toBeVisible();
+    await userEvent.click(dependencyCheckbox);
+    await waitFor(() => expect(dependencyCheckbox).not.toBeChecked());
+    await expect(
+      within(dependencyBlocked).queryByRole("img", { name: "Blocked" }),
+    ).not.toBeInTheDocument();
+    await expect(tasks.find((task) => task.id === 403)!.blocked_by).toEqual([401]);
+    await userEvent.click(canvas.getByRole("button", { name: /close story details/i }));
+    await waitFor(() =>
+      expect(canvas.queryByTestId("sprint-story-details")).not.toBeInTheDocument(),
+    );
+    await userEvent.click(dependencyBlocked);
+    await expect(await canvas.findByRole("checkbox", { name: "Blocked" })).not.toBeChecked();
+    await expect(
+      within(dependencyBlocked).queryByRole("img", { name: "Blocked" }),
+    ).not.toBeInTheDocument();
+  },
+};
+
 export const MovingBacklogWork: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

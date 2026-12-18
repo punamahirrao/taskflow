@@ -27,6 +27,7 @@ from tasks.services.workflows import (
     available_statuses,
     ensure_board_columns,
     ensure_default_columns,
+    move_board_column,
     unique_status_key,
 )
 from tasks.services.boards import (
@@ -359,9 +360,7 @@ class ProjectAgileBoardsView(APIView):
         )
         task_count = (
             Task.objects.filter(project_id=OuterRef("project_id"))
-            .filter(
-                Q(sprint__board_id=OuterRef("pk")) | Q(sprint__isnull=True)
-            )
+            .filter(Q(sprint__board_id=OuterRef("pk")) | Q(sprint__isnull=True))
             .order_by()
             .values("project_id")
             .annotate(total=Count("id"))
@@ -370,7 +369,8 @@ class ProjectAgileBoardsView(APIView):
         return boards.annotate(
             member_count_value=Coalesce(
                 Subquery(member_count), Value(0), output_field=IntegerField()
-            ) + 1,
+            )
+            + 1,
             sprint_count_value=Coalesce(
                 Subquery(sprint_count), Value(0), output_field=IntegerField()
             ),
@@ -644,6 +644,7 @@ class AgileBoardColumnsView(APIView):
 class AgileBoardColumnDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def patch(self, request, project_id, board_id, column_id):
         view = AgileBoardColumnsView()
         board, error = view.get_board(request, project_id, board_id)
@@ -668,7 +669,10 @@ class AgileBoardColumnDetailView(APIView):
                     {"status_ids": "Choose statuses from this project workflow."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+        position = serializer.validated_data.pop("position", None)
         column = serializer.save()
+        if position is not None:
+            move_board_column(column, position)
         if statuses is not None:
             BoardColumnStatus.objects.filter(
                 column__board=board, status_id__in=[item.id for item in statuses]
@@ -753,7 +757,10 @@ class ProjectBoardColumnDetailView(APIView):
                     {"status_ids": "Choose statuses from this project workflow."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+        position = serializer.validated_data.pop("position", None)
         column = serializer.save()
+        if position is not None:
+            move_board_column(column, position)
         if statuses_by_id is not None:
             column.status_assignments.exclude(status_id__in=status_ids).delete()
             for position, status_id in enumerate(status_ids):
@@ -789,7 +796,7 @@ class ProjectBoardColumnDetailView(APIView):
             )
         column.delete()
         for position, remaining in enumerate(
-            project.board_columns.order_by("position", "id")
+            project.board_columns.filter(board__isnull=True).order_by("position", "id")
         ):
             if remaining.position != position:
                 BoardColumn.objects.filter(id=remaining.id).update(position=position)

@@ -1,7 +1,6 @@
 import type { BoardWorkflowProps } from "../../entities/workflow";
 import { BoardColumnLane } from "../column-lane/BoardColumnLane";
 import { BoardTask } from "../task-card/BoardTask";
-import { BoardBlockedNotice } from "../../components/workflow/BoardBlockedNotice";
 import { BoardWorkflowMessage } from "../../components/workflow/BoardWorkflowMessage";
 import { BoardWorkflowError } from "../../components/workflow/BoardWorkflowError";
 import { BoardWorkflowLoading } from "../../components/workflow/BoardWorkflowLoading";
@@ -44,7 +43,6 @@ export function BoardWorkflowFeature(props: BoardWorkflowProps) {
   });
   return (
     <>
-      {props.blockedCount > 0 && <BoardBlockedNotice count={props.blockedCount} />}
       {props.message && <BoardWorkflowMessage message={props.message} />}
       {props.error && <BoardWorkflowError error={props.error} />}
       {props.loading || !props.columns.length ? (

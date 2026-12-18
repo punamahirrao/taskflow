@@ -151,13 +151,6 @@ export function useBoardWorkspace() {
       task.status === "backlog" ||
       Boolean(task.sprint && activeSprintsForFilter.has(task.sprint)),
   );
-  const blockedCount = boardTasks.filter(
-    (task) =>
-      task.blocked ||
-      (task.blocked_by ?? []).some((id) =>
-        agile.tasks.some((dependency) => dependency.id === id && dependency.status !== "done"),
-      ),
-  ).length;
   const detailsTask = agile.tasks.find((task) => task.id === detailsTaskId) ?? null;
 
   useEffect(
@@ -225,7 +218,6 @@ export function useBoardWorkspace() {
     workflowProps: {
       message,
       error: agile.error,
-      blockedCount,
       loading: agile.loading,
       columns: columnGroups,
       tasks: boardTasks,
@@ -240,6 +232,9 @@ export function useBoardWorkspace() {
     detailsProps: detailsTask
       ? {
           task: detailsTask,
+          hasOpenDependencies: (detailsTask.blocked_by ?? []).some((id) =>
+            agile.tasks.some((dependency) => dependency.id === id && dependency.status !== "done"),
+          ),
           projectName:
             detailsTask.project_name ??
             visibleProjects.find((project) => project.id === detailsTask.project)?.name,

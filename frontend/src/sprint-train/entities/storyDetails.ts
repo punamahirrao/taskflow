@@ -8,6 +8,7 @@ export interface SprintStoryDetailsDrawerProps {
   backlogDrawerOpen?: boolean;
   drawerClassName?: string;
   open?: boolean;
+  hasOpenDependencies?: boolean;
 }
 
 export type DrawerTab = "details" | "comments" | "history";
