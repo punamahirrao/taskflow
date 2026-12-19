@@ -7,8 +7,13 @@ pushes and pull requests that change `frontend/` or the workflow itself. It also
 supports manual runs through GitHub Actions. Its flow is:
 
 ```text
-Checkout → Set up Buildx → Build Docker image → Load image → Smoke-test Nginx
+Build → Test → Create Docker Image → Deploy (placeholder)
 ```
+
+Each stage is a separate job in the GitHub Actions UI and waits for the preceding
+stage to succeed. Build runs `npm run build`; Test runs `npm test` (unit and roadmap
+tests). Create Docker Image builds and smoke-tests the container. Deploy currently
+only prints a placeholder message and does not contact AWS.
 
 The multi-stage Dockerfile installs dependencies with `npm ci`, runs the TypeScript
 and Vite production build, and copies only the generated assets into an Nginx
@@ -42,22 +47,33 @@ Open `http://localhost:8080`. Use an actual reachable backend origin for working
 API features, and allow the frontend origin in that backend's CORS settings.
 You can use `https://api.example.invalid` for a frontend-only build check.
 
-To save the locally built image as a portable archive in the local image folder:
+To save the locally built image as a portable archive, run this script from the
+repository root after building the image:
 
 ```powershell
-New-Item -ItemType Directory -Path C:\MyProject\tf_docker_images -Force | Out-Null
-docker image save --output C:\MyProject\tf_docker_images\taskflow-frontend.tar taskflow-frontend:local
+.\frontend\scripts\export-docker-image.ps1
 ```
 
-This folder is outside the Git repository. Restore the image into Docker with:
+The default output folder is `C:\MyProject\tf_docker_images`, outside the Git
+repository. The latest export is always `taskflow-frontend.tar`. On subsequent
+exports, the previous file is renamed, for example
+`taskflow-frontend-20261219-104057-123Z.tar`, using its previous modification time
+in UTC. Existing timestamped backups are retained. The script finishes saving the
+new image before renaming the old file, so an export failure preserves the current
+archive. You can override the image and folder with `-Image` and `-OutputDirectory`.
+
+Restore the latest image into Docker with:
 
 ```powershell
 docker image load --input C:\MyProject\tf_docker_images\taskflow-frontend.tar
 ```
 
 GitHub-hosted runners cannot save directly to a folder on your computer. The
-current workflow still builds and tests on the runner only; saving its image for
-download would require adding a GitHub Actions artifact export.
+current workflow still builds and tests on the runner only and does not overwrite
+these local archives. Run the export script locally for each new local image.
+Saving a GitHub-built image for download would require adding a GitHub Actions
+artifact export; writing directly to this local folder would require a properly
+configured self-hosted runner.
 
 ## Source layout
 
