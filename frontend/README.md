@@ -7,13 +7,14 @@ pushes and pull requests that change `frontend/` or the workflow itself. It also
 supports manual runs through GitHub Actions. Its flow is:
 
 ```text
-Build → Test → Create Docker Image → Deploy (placeholder)
+Build → Test → Create Docker Image / Push to ECR → Deploy (placeholder)
 ```
 
 Each stage is a separate job in the GitHub Actions UI and waits for the preceding
 stage to succeed. Build runs `npm run build`; Test runs `npm test` (unit and roadmap
-tests). Create Docker Image builds and smoke-tests the container. Deploy currently
-only prints a placeholder message and does not contact AWS.
+tests). Create Docker Image builds and smoke-tests the container, then publishes
+the tested image directly to Amazon ECR on the repository's default branch.
+Deploy currently only prints a placeholder message and does not deploy to ECS.
 
 The multi-stage Dockerfile installs dependencies with `npm ci`, runs the TypeScript
 and Vite production build, and copies only the generated assets into an Nginx
@@ -21,9 +22,26 @@ runtime image. Nginx listens on port 8080 and supports React Router deep links.
 The smoke check verifies `/health`, the page, a deep link, a static file, and a
 missing asset. Existing application quality checks remain in `quality.yml`.
 
-This workflow does not publish an image or deploy to AWS. The image is tagged
-`taskflow-frontend:<commit SHA>` and exists only on the runner for that job.
-No AWS credentials or registry credentials are required.
+Pushes and manual runs on the default branch publish to ECR using GitHub OIDC.
+Pull requests and other branches only build and test; they do not authenticate to
+AWS. The image version is `<commit SHA>-<run ID>-<run attempt>`, so reruns have
+distinct tags. Images are pushed directly from the GitHub-hosted runner to ECR,
+without a local archive or downloadable artifact. The published image URI appears
+in the job summary and is available as the Docker job's `image_uri` output.
+
+Before a publishing run, create the private ECR repository and OIDC role described
+in [the ECR setup guide](../docs/FRONTEND-ECR.md). Configure these GitHub repository
+variables under Settings → Secrets and variables → Actions → Variables:
+
+| Variable | Value |
+| --- | --- |
+| `AWS_REGION` | AWS region containing the ECR repository, for example `eu-north-1`. |
+| `AWS_ROLE_ARN` | ARN of the IAM role that GitHub may assume to publish images. |
+| `ECR_REPOSITORY` | Repository name, not its full URI. Defaults to `taskflow-frontend`. |
+
+The role is limited to ECR publishing; it does not need ECS deployment access.
+No long-lived AWS access keys are stored in GitHub. Missing AWS configuration
+fails publishing runs with a clear error; pull request checks do not require it.
 
 Set the GitHub repository variable `VITE_API_BASE_URL_CLOUD` to the backend origin,
 for example `https://api.example.com` (without `/api`). Until it is configured,
@@ -47,8 +65,8 @@ Open `http://localhost:8080`. Use an actual reachable backend origin for working
 API features, and allow the frontend origin in that backend's CORS settings.
 You can use `https://api.example.invalid` for a frontend-only build check.
 
-To save the locally built image as a portable archive, run this script from the
-repository root after building the image:
+For an optional manual backup of a locally built image, run this script from the
+repository root after building the image. GitHub Actions does not run this script:
 
 ```powershell
 .\frontend\scripts\export-docker-image.ps1
@@ -68,12 +86,8 @@ Restore the latest image into Docker with:
 docker image load --input C:\MyProject\tf_docker_images\taskflow-frontend.tar
 ```
 
-GitHub-hosted runners cannot save directly to a folder on your computer. The
-current workflow still builds and tests on the runner only and does not overwrite
-these local archives. Run the export script locally for each new local image.
-Saving a GitHub-built image for download would require adding a GitHub Actions
-artifact export; writing directly to this local folder would require a properly
-configured self-hosted runner.
+The GitHub workflow publishes directly to ECR and does not read or overwrite these
+local archives. The export script remains available only for manual local backups.
 
 ## Source layout
 
