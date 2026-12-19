@@ -136,3 +136,29 @@ you decide how many old versions to retain; this workflow does not delete images
 
 The Deploy job still prints a placeholder. Publishing an image does not start or
 update an ECS service.
+
+## Troubleshoot OIDC role-assumption failures
+
+`Not authorized to perform sts:AssumeRoleWithWebIdentity` means AWS rejected the
+role-assumption request. Check the role ARN and trust relationship before changing
+ECR upload permissions. Repeated `Assuming role with OIDC` messages are retries.
+
+The workflow's **Show OIDC identity claims** step prints only selected identity
+metadata. It never prints the token or the request credentials. Compare its output
+with the IAM role's trust policy:
+
+- `iss` must match the configured GitHub OIDC provider URL.
+- `aud` must be `sts.amazonaws.com` in both the token and trust policy, and be an
+  audience configured on the IAM identity provider.
+- `sub` must exactly match the trusted subject. Use the actual claim from the log,
+  including numeric IDs if present, instead of guessing the repository's format.
+- `ref` should identify the branch you intended to publish from.
+
+In GitHub's repository variables, confirm `AWS_ROLE_ARN` is the ARN of the same IAM
+role whose trust policy you inspected. The Federated principal must identify the
+GitHub OIDC provider in that role's AWS account. Do not broaden the subject to `*`
+or add administrator permissions to resolve a subject mismatch.
+
+If the role ARN, provider, audience, and subject all match and AWS still denies
+the request, inspect the failed STS event in AWS CloudTrail and check organization
+service control policies or other applicable explicit denies.

@@ -137,12 +137,43 @@ jobs:
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
             http://127.0.0.1:8080/assets/missing.js)" = "404"
 
+      - name: Show OIDC identity claims
+        if: env.PUBLISH_TO_ECR == 'true'
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const requestUrl = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+          const requestToken = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+          if (!requestUrl || !requestToken) {
+            throw new Error('GitHub OIDC is unavailable. Check the job has id-token: write.');
+          }
+          const url = new URL(requestUrl);
+          url.searchParams.set('audience', 'sts.amazonaws.com');
+          const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${requestToken}` },
+          });
+          if (!response.ok) {
+            throw new Error(`GitHub OIDC request failed (HTTP ${response.status}).`);
+          }
+          const { value: token } = await response.json();
+          let claims;
+          try {
+            claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+          } catch {
+            throw new Error('Unable to decode GitHub OIDC identity claims.');
+          }
+          // Print only identity metadata, never the token or request credentials.
+          const keys = ['iss', 'aud', 'sub', 'repository', 'repository_id', 'repository_owner_id', 'ref'];
+          console.log(JSON.stringify(Object.fromEntries(keys.map(key => [key, claims[key]])), null, 2));
+          NODE
+
       - name: Authenticate to AWS using GitHub OIDC
         if: env.PUBLISH_TO_ECR == 'true'
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
         with:
           role-to-assume: ${{ env.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          audience: sts.amazonaws.com
           role-session-name: frontend-ecr-${{ github.run_id }}
 
       - name: Push tested image to Amazon ECR
