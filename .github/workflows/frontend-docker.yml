@@ -1,0 +1,65 @@
+name: Frontend Docker build
+
+on:
+  push:
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-docker.yml"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-docker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and smoke-test frontend image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE_TAG: taskflow-frontend:${{ github.sha }}
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build frontend Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: ${{ env.IMAGE_TAG }}
+          # The placeholder allows build validation before a backend exists.
+          build-args: |
+            VITE_API_BASE_URL_CLOUD=${{ vars.VITE_API_BASE_URL_CLOUD || 'https://api.example.invalid' }}
+            VITE_GOOGLE_CLIENT_ID=${{ vars.VITE_GOOGLE_CLIENT_ID }}
+            VITE_MICROSOFT_CLIENT_ID=${{ vars.VITE_MICROSOFT_CLIENT_ID }}
+
+      - name: Smoke-test frontend container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name taskflow-frontend \
+            --publish 127.0.0.1:8080:8080 "$IMAGE_TAG"
+          trap 'docker logs taskflow-frontend; docker rm --force taskflow-frontend' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-delay 2 \
+            --retry-all-errors --max-time 5 http://127.0.0.1:8080/health
+          curl --fail --silent --show-error http://127.0.0.1:8080/index.html -o /tmp/index.html
+          curl --fail --silent --show-error http://127.0.0.1:8080/dashboard -o /tmp/dashboard.html
+          cmp /tmp/index.html /tmp/dashboard.html
+          curl --fail --silent --show-error http://127.0.0.1:8080/favicon.svg -o /dev/null
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            http://127.0.0.1:8080/assets/missing.js)" = "404"

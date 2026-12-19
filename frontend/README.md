@@ -1,5 +1,64 @@
 # React + TypeScript + Vite
 
+## Docker image and GitHub Actions
+
+The frontend-only workflow in `.github/workflows/frontend-docker.yml` runs for
+pushes and pull requests that change `frontend/` or the workflow itself. It also
+supports manual runs through GitHub Actions. Its flow is:
+
+```text
+Checkout → Set up Buildx → Build Docker image → Load image → Smoke-test Nginx
+```
+
+The multi-stage Dockerfile installs dependencies with `npm ci`, runs the TypeScript
+and Vite production build, and copies only the generated assets into an Nginx
+runtime image. Nginx listens on port 8080 and supports React Router deep links.
+The smoke check verifies `/health`, the page, a deep link, a static file, and a
+missing asset. Existing application quality checks remain in `quality.yml`.
+
+This workflow does not publish an image or deploy to AWS. The image is tagged
+`taskflow-frontend:<commit SHA>` and exists only on the runner for that job.
+No AWS credentials or registry credentials are required.
+
+Set the GitHub repository variable `VITE_API_BASE_URL_CLOUD` to the backend origin,
+for example `https://api.example.com` (without `/api`). Until it is configured,
+the workflow uses `https://api.example.invalid` to validate the image build;
+API-backed features will not work with that placeholder. Optional repository
+variables are `VITE_GOOGLE_CLIENT_ID` and `VITE_MICROSOFT_CLIENT_ID`.
+
+These are public, build-time settings. Changing container environment variables
+after the image is built does not change the frontend configuration; rebuild the
+image when these values change. Never pass secrets as `VITE_` build arguments.
+The Docker build context excludes local `.env` files and dependencies.
+
+To build and run from the repository root with Docker Desktop running:
+
+```powershell
+docker build --build-arg VITE_API_BASE_URL_CLOUD=https://api.example.com -t taskflow-frontend:local ./frontend
+docker run --rm --name taskflow-frontend-local -p 127.0.0.1:8080:8080 taskflow-frontend:local
+```
+
+Open `http://localhost:8080`. Use an actual reachable backend origin for working
+API features, and allow the frontend origin in that backend's CORS settings.
+You can use `https://api.example.invalid` for a frontend-only build check.
+
+To save the locally built image as a portable archive in the local image folder:
+
+```powershell
+New-Item -ItemType Directory -Path C:\MyProject\tf_docker_images -Force | Out-Null
+docker image save --output C:\MyProject\tf_docker_images\taskflow-frontend.tar taskflow-frontend:local
+```
+
+This folder is outside the Git repository. Restore the image into Docker with:
+
+```powershell
+docker image load --input C:\MyProject\tf_docker_images\taskflow-frontend.tar
+```
+
+GitHub-hosted runners cannot save directly to a folder on your computer. The
+current workflow still builds and tests on the runner only; saving its image for
+download would require adding a GitHub Actions artifact export.
+
 ## Source layout
 
 Keep the page entry point at the root of its feature. Group implementation files by
