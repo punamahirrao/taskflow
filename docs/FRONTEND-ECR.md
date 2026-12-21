@@ -2,7 +2,11 @@
 
 The workflow builds and tests the frontend, smoke-tests the Docker container,
 and pushes that exact image from the GitHub runner to a private ECR repository.
-No image archive is saved to your computer. ECS deployment remains a placeholder.
+No image archive is saved to your computer. The Deploy job updates an existing ECS
+service after the additional [ECS deployment setup](FRONTEND-ECS-DEPLOYMENT.md).
+For the completed setup, confirmed configuration, and the OIDC issue resolved
+during the first successful publication, see the
+[setup summary](FRONTEND-ECR-SETUP-SUMMARY.md).
 The following AWS and GitHub setup steps must be completed separately; editing
 the local workflow does not create resources, publish images, or trigger a run.
 
@@ -27,8 +31,8 @@ exist in the account:
 Create an IAM role named, for example, `taskflow-frontend-ecr-publisher`. Its trust
 policy must allow `sts:AssumeRoleWithWebIdentity` from this provider and require
 both the expected audience and the exact GitHub repository/default-branch subject.
-For a repository using the traditional subject format and `main` as its default
-branch, a template is:
+For `punamahirrao/taskflow`, the diagnostic log confirmed the immutable subject
+below. This example uses the AWS account and subject from the successful setup:
 
 ```json
 {
@@ -37,13 +41,13 @@ branch, a template is:
     {
       "Effect": "Allow",
       "Principal": {
-        "Federated": "arn:aws:iam::ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
+        "Federated": "arn:aws:iam::742729031868:oidc-provider/token.actions.githubusercontent.com"
       },
       "Action": "sts:AssumeRoleWithWebIdentity",
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPOSITORY:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub": "repo:punamahirrao@36664017/taskflow@1395652282:ref:refs/heads/main"
         }
       }
     }
@@ -51,11 +55,11 @@ branch, a template is:
 }
 ```
 
-Replace the account ID, owner, repository, and branch. Verify the actual subject
-format before applying this template: repositories created after July 15, 2026,
-or opted into immutable subjects include owner/repository IDs. Do not use a
-wildcard subject that permits pull requests or unrelated repositories. If the
-default branch changes, update the IAM trust policy too.
+For another account or repository, replace the provider ARN and subject with its
+actual values. Copy the subject from the workflow's **Show OIDC identity claims**
+step, including numeric IDs if present. A name-only subject did not match this
+repository's token and caused the initial authentication failure. If the default
+branch changes, update the IAM trust policy too.
 
 See [GitHub's AWS OIDC guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws).
 
@@ -134,8 +138,10 @@ repositories → taskflow-frontend → Images. A rerun gets a different run-atte
 suffix, preserving earlier tags. Consider a separate ECR lifecycle policy when
 you decide how many old versions to retain; this workflow does not delete images.
 
-The Deploy job still prints a placeholder. Publishing an image does not start or
-update an ECS service.
+Publishing alone stores an image. The separate Deploy job then updates the
+configured ECS service and verifies the new task-definition revision. The initial
+service must exist, and its GitHub variables and deployment permissions must be
+configured as described in the [ECS deployment guide](FRONTEND-ECS-DEPLOYMENT.md).
 
 ## Troubleshoot OIDC role-assumption failures
 

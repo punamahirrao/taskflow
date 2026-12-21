@@ -7,14 +7,19 @@ pushes and pull requests that change `frontend/` or the workflow itself. It also
 supports manual runs through GitHub Actions. Its flow is:
 
 ```text
-Build → Test → Create Docker Image / Push to ECR → Deploy (placeholder)
+Build → Test → Create Docker Image / Push to ECR → Deploy to ECS
 ```
 
 Each stage is a separate job in the GitHub Actions UI and waits for the preceding
 stage to succeed. Build runs `npm run build`; Test runs `npm test` (unit and roadmap
 tests). Create Docker Image builds and smoke-tests the container, then publishes
 the tested image directly to Amazon ECR on the repository's default branch.
-Deploy currently only prints a placeholder message and does not deploy to ECS.
+Deploy updates the existing ECS service to the published image, waits for service
+stability, and verifies that the intended task-definition revision completed.
+Configure the ECS variables and additional IAM permissions in the
+[ECS deployment guide](../docs/FRONTEND-ECS-DEPLOYMENT.md) before the first
+automated deployment. The manual frontend deployment has been confirmed working;
+the new automated Deploy job still needs its first AWS run.
 
 The multi-stage Dockerfile installs dependencies with `npm ci`, runs the TypeScript
 and Vite production build, and copies only the generated assets into an Nginx
@@ -39,7 +44,8 @@ variables under Settings → Secrets and variables → Actions → Variables:
 | `AWS_ROLE_ARN` | ARN of the IAM role that GitHub may assume to publish images. |
 | `ECR_REPOSITORY` | Repository name, not its full URI. Defaults to `taskflow-frontend`. |
 
-The role is limited to ECR publishing; it does not need ECS deployment access.
+ECR publishing needs the ECR permissions in the setup guide. The Deploy job also
+needs the scoped ECS and PassRole permissions in the ECS deployment guide.
 No long-lived AWS access keys are stored in GitHub. Missing AWS configuration
 fails publishing runs with a clear error; pull request checks do not require it.
 

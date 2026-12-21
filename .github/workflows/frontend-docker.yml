@@ -5,10 +5,12 @@ on:
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-docker.yml"
+      - ".github/scripts/**"
   pull_request:
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-docker.yml"
+      - ".github/scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +18,7 @@ permissions:
 
 concurrency:
   group: frontend-docker-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -72,6 +74,10 @@ jobs:
 
       - name: Run frontend tests
         run: npm test
+
+      - name: Test ECS deployment helper
+        working-directory: .
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
   docker:
     name: Create Docker Image / Push to ECR
@@ -196,10 +202,35 @@ jobs:
           printf '### Frontend image published\n\n`%s`\n' "$image_uri" >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
-    name: Deploy (placeholder)
+    name: Deploy to ECS
     needs: docker
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.docker.outputs.image_uri != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      ECS_CONTAINER_NAME: ${{ vars.ECS_CONTAINER_NAME }}
+      IMAGE_URI: ${{ needs.docker.outputs.image_uri }}
     steps:
-      - name: Deployment placeholder
-        run: echo "Deployment is not configured. This job only displays the future deployment stage."
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Validate deployment configuration
+        run: python3 .github/scripts/deploy_frontend.py --validate-only
+
+      - name: Authenticate to AWS using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          audience: sts.amazonaws.com
+          role-session-name: frontend-deploy-${{ github.run_id }}
+
+      - name: Deploy published image and wait for ECS
+        run: python3 .github/scripts/deploy_frontend.py
