@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 
 REQUIRED_VARIABLES = (
@@ -78,6 +79,83 @@ def record_success(config, task_definition_arn):
             )
 
 
+def report_service_state(service, expected_arn):
+    """Log deployment metadata without dumping container settings or credentials."""
+    snapshot = {
+        "expectedTaskDefinition": expected_arn,
+        **{key: service.get(key) for key in (
+            "serviceArn", "taskDefinition", "desiredCount", "runningCount", "pendingCount",
+        )},
+        "deployments": [
+            {key: item.get(key) for key in (
+                "id", "status", "taskDefinition", "rolloutState", "rolloutStateReason",
+                "desiredCount", "runningCount", "pendingCount", "failedTasks",
+            )}
+            for item in service.get("deployments", [])
+        ],
+        "recentEvents": [
+            {key: event.get(key) for key in ("createdAt", "message")}
+            for event in service.get("events", [])[:5]
+        ],
+    }
+    print("ECS deployment diagnostics:\n" + json.dumps(snapshot, indent=2))
+
+
+def wait_for_revision(config, expected_arn, max_attempts=36, interval=5):
+    """Allow rollout metadata to settle after the task-count stability waiter."""
+    mismatches = 0
+    previous_state = None
+    for attempt in range(max_attempts):
+        service = read_service(config)
+        deployments = service.get("deployments", [])
+        expected = next((item for item in deployments
+                         if item.get("taskDefinition") == expected_arn), None)
+        primary = next((item for item in deployments if item.get("status") == "PRIMARY"), None)
+        state = expected.get("rolloutState") if expected else None
+        current_state = (service.get("taskDefinition"), state, service.get("desiredCount"),
+                         service.get("runningCount"), service.get("pendingCount"))
+        if current_state != previous_state:
+            print(f"Waiting for {expected_arn}: current={current_state[0]}, "
+                  f"rollout={state or 'not yet reported'}, "
+                  f"desired={current_state[2]}, running={current_state[3]}, pending={current_state[4]}")
+            previous_state = current_state
+
+        failure = None
+        if expected and state == "FAILED":
+            failure = "ECS marked the new deployment FAILED: " + (expected.get("rolloutStateReason") or "no reason reported")
+        elif service.get("desiredCount", 0) < 1:
+            failure = "The ECS service was scaled to zero during deployment."
+
+        matches = (service.get("taskDefinition") == expected_arn
+                   and primary is not None and primary.get("taskDefinition") == expected_arn)
+        if matches:
+            mismatches = 0
+        else:
+            # Briefly tolerate stale reads, but never accept a stable older revision.
+            mismatches += 1
+            if mismatches >= 3 and not failure:
+                failure = (f"Expected {expected_arn}, but the service now selects "
+                           f"{service.get('taskDefinition')}. It may have rolled back "
+                           "or been updated by another deployment.")
+
+        if failure:
+            report_service_state(service, expected_arn)
+            raise RuntimeError(failure)
+
+        if (matches and len(deployments) == 1 and state == "COMPLETED"
+                and service.get("runningCount") == service.get("desiredCount")
+                and service.get("pendingCount", 0) == 0):
+            return service
+        if attempt + 1 < max_attempts:
+            time.sleep(interval)
+
+    report_service_state(service, expected_arn)
+    raise RuntimeError(
+        f"Timed out waiting for {expected_arn} to report a completed rollout. "
+        f"Last rollout state: {state or 'not reported'}. See ECS deployment diagnostics above."
+    )
+
+
 def deploy(config):
     service = read_service(config)
     if service.get("desiredCount", 0) < 1:
@@ -96,24 +174,20 @@ def deploy(config):
         registered = ecs(config, "register-task-definition", "--cli-input-json",
                          f"file://{definition_path.as_posix()}")
     new_arn = registered["taskDefinition"]["taskDefinitionArn"]
+    print(f"Registered new task definition: {new_arn}")
     ecs(config, "update-service", "--cluster", config["ECS_CLUSTER"],
         "--service", config["ECS_SERVICE"], "--task-definition", new_arn)
-    ecs(config, "wait", "services-stable", "--cluster", config["ECS_CLUSTER"],
-        "--services", config["ECS_SERVICE"])
+    try:
+        ecs(config, "wait", "services-stable", "--cluster", config["ECS_CLUSTER"],
+            "--services", config["ECS_SERVICE"])
+    except subprocess.CalledProcessError:
+        try:
+            report_service_state(read_service(config), new_arn)
+        except (subprocess.CalledProcessError, RuntimeError) as diagnostic_error:
+            print(f"Unable to read additional ECS diagnostics: {diagnostic_error}", file=sys.stderr)
+        raise
 
-    # A rollback can also produce a stable service. Verify the intended revision.
-    deployed = read_service(config)
-    deployments = deployed.get("deployments", [])
-    if (deployed.get("taskDefinition") != new_arn or len(deployments) != 1
-            or deployments[0].get("taskDefinition") != new_arn
-            or deployments[0].get("rolloutState") != "COMPLETED"
-            or deployed.get("desiredCount", 0) < 1
-            or deployed.get("runningCount") != deployed.get("desiredCount")
-            or deployed.get("pendingCount", 0) != 0):
-        raise RuntimeError(
-            "The expected ECS revision did not complete deployment; "
-            "the service may have rolled back or been updated elsewhere."
-        )
+    wait_for_revision(config, new_arn)
     record_success(config, new_arn)
     return new_arn
 

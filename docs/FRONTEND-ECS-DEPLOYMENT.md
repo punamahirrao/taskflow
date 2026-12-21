@@ -65,6 +65,9 @@ additional permissions policy to `taskflow-frontend-ecr-publisher`; retain its
 existing ECR publishing policy. In IAM → Roles → this role → Permissions, choose
 Add permissions → Create inline policy → JSON.
 
+A copyable JSON file is available at
+[frontend-ecs-deploy-policy.json](../.github/iam/frontend-ecs-deploy-policy.json).
+
 This example uses the previously suggested resource names. Replace the service
 ARN, task-definition family ARN, or execution role ARN if your actual names differ:
 
@@ -106,6 +109,18 @@ resource-level permissions. Registration is restricted to the frontend task
 definition family; service updates and role passing are restricted to the named
 resources. See the [ECS IAM action reference](https://docs.aws.amazon.com/service-authorization/latest/reference/list_ecs.html).
 
+If the Deploy job authenticates successfully but fails on `ecs:DescribeServices`
+with `no identity-based policy allows`, the role has no applicable permission for
+the requested service. Verify this policy is attached to the GitHub publishing
+role and its service ARN exactly matches the ARN in the error. A policy attached
+to the ECS execution role or ECR repository does not grant GitHub these deployment
+permissions. Keep the existing ECR policy and OIDC trust relationship.
+
+The first observed failure requested
+`arn:aws:ecs:eu-north-1:742729031868:service/taskflow-cluster/taskflow-frontend-service`,
+which matches this example. After applying the IAM policy, rerun the failed GitHub
+job. No workflow code change is required to resolve this permission denial.
+
 Name it, for example, `taskflow-frontend-ecs-deploy`. If the current task definition
 also specifies a task role, include that exact role ARN in the PassRole Resource
 list too. The static frontend does not normally need an application task role.
@@ -125,9 +140,11 @@ trust policies serve different purposes.
 4. Updates the service to that exact new revision. It preserves the service's
    desired count, security groups, subnets, public-IP setting, and load-balancer
    configuration.
-5. Waits for ECS service stability, then confirms the new revision completed and
-   the expected number of tasks is running. A stable rollback to an older
-   revision fails the job rather than reporting success.
+5. Waits for ECS service stability, then polls rollout metadata for up to another
+   three minutes to confirm the new revision completed and the expected number
+   of tasks is running. A stable rollback to an older revision fails the job
+   rather than reporting success. Failures print selected service/deployment
+   status, rollout reasons, and recent ECS events.
 6. Writes the deployed image and task-definition ARN into the workflow summary.
 
 Publishing and deployment are limited to the repository's default branch. Pull
@@ -153,6 +170,35 @@ broaden the security group to permit that access.
 
 A reachable backend URL must be configured at frontend image build time for API
 features. This deployment updates only the frontend service.
+
+## Verification timing and deployment diagnostics
+
+AWS's `services-stable` waiter checks the number of deployments and the running
+task count. It does not explicitly wait for `rolloutState` to become `COMPLETED`.
+The original helper checked that state immediately after the waiter and could
+fail a deployment while ECS was still finishing its rollout metadata.
+
+During the first automated deployment, the user shared ECS events showing a new
+task starting at 15:40, the previous task stopping at 15:41, and deployment
+completion/steady state at 15:42 on December 21, 2026 (UTC+1). The GitHub job's
+generic final-verification error alone did not identify which field failed;
+these successful ECS events support a timing mismatch in the immediate check.
+
+The helper now allows completion metadata to settle. It still requires the exact
+registered revision, one completed primary deployment, the desired running count,
+and no pending tasks. A failed rollout or persistent revision mismatch fails with
+deployment reasons and recent service events, rather than a generic message.
+Only selected identity/status fields are printed; the task definition's container
+environment and credentials are not dumped.
+
+After updating the helper on GitHub, start a new workflow run to use its revised
+verification. Rerunning an older workflow revision uses the older helper.
+If the next run fails, share the `ECS deployment diagnostics` output to separate
+a genuine task failure from metadata timing. No IAM or security-group change is
+needed just to correct this verification timing.
+
+See the [AWS waiter condition](https://docs.aws.amazon.com/cli/latest/reference/ecs/wait/services-stable.html)
+and [ECS rollout-state definitions](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_Deployment.html).
 
 ## Local validation
 
