@@ -10,7 +10,10 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 selected_profile = os.environ.get("TASKFLOW_DATA_ENV")
 if selected_profile in {"local_mysql", "cloud"}:
-    load_dotenv(BASE_DIR / f".env.{selected_profile}")
+    load_dotenv(
+        BASE_DIR / f".env.{selected_profile}",
+        interpolate=selected_profile != "cloud",
+    )
 if selected_profile != "cloud":
     load_dotenv(BASE_DIR / ".env")
 DATA_ENV = os.environ.get("TASKFLOW_DATA_ENV", "development")
@@ -57,6 +60,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "config.health.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -87,6 +91,10 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 DATABASE_URL = os.environ.get(f"{DATA_ENV.upper()}_DATABASE_URL", "")
+if DATA_ENV == "cloud":
+    from config.cloud_database import cloud_database_url
+
+    DATABASE_URL = cloud_database_url(os.environ)
 if DATA_ENV == "development":
     DATABASE_URL = DATABASE_URL or os.environ.get("DATABASE_URL", "")
 DATABASE_PATH = BASE_DIR / (
@@ -116,6 +124,7 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"

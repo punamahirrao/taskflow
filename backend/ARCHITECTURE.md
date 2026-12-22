@@ -29,6 +29,13 @@ Install dependencies with `pip install -r requirements.txt`, apply migrations wi
 | Local · MySQL | `127.0.0.1:8003` | `config.settings.local_mysql` | `run-local-mysql.ps1` |
 | Cloud | `127.0.0.1:8004` for local development | `config.settings.cloud` | `run-cloud-profile.ps1` |
 
+For a local frontend and backend using AWS MySQL, follow the
+[local-to-AWS connection guide](../docs/LOCAL-FRONTEND-AWS-MYSQL.md). Cloud accepts
+separate `CLOUD_MYSQL_HOST`, `CLOUD_MYSQL_PORT`, `CLOUD_MYSQL_DATABASE`,
+`CLOUD_MYSQL_USER`, and `CLOUD_MYSQL_PASSWORD` fields when `CLOUD_DATABASE_URL`
+is blank. Keep credentials in the ignored `.env.cloud` file. Run
+`run-cloud-profile.ps1 -CheckConnection` only when remote access is intended.
+
 Copy `.env.local_mysql.example` to `.env.local_mysql` and set `LOCAL_MYSQL_DATABASE_URL` to your local MySQL database. Copy `.env.cloud.example` to `.env.cloud` to run the cloud profile locally. On AWS, supply `CLOUD_DATABASE_URL`, `CLOUD_SECRET_KEY`, and allowed hosts and origins through the deployment environment. Both production profiles require MySQL or PostgreSQL and reject SQLite. Cloud MySQL uses the RDS CA bundle at `MYSQL_SSL_CA` and verifies the database hostname. For RDS PostgreSQL, configure `sslmode=verify-full` and `sslrootcert` in the URL.
 
 In development, the login dropdown selects the API URL for the current browser tab and signs that tab out when it switches. Production frontend builds use Cloud exclusively, hide the selector, and reject saved local backend selections. The local URLs in the table are the development defaults. Set `VITE_API_BASE_URL_CLOUD` to your deployed HTTPS API origin when building the frontend for AWS. Use `VITE_API_BASE_URL_LOCAL_SQLITE` or `VITE_API_BASE_URL_LOCAL_SQL` to override either local URL. If an AWS load balancer terminates HTTPS, set `TASKFLOW_TRUST_HTTPS_PROXY=true` when the proxy is the application's sole ingress and controls `X-Forwarded-Proto`. On Linux, the cloud process can run with `gunicorn --bind 0.0.0.0:8004 config.wsgi:application` and `DJANGO_SETTINGS_MODULE=config.settings.cloud`.

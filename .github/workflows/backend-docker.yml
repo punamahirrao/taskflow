@@ -1,0 +1,201 @@
+name: Backend CI and ECS Deployment
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-docker.yml"
+      - ".github/scripts/**"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-docker.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+    inputs:
+      publish_image:
+        description: "Publish the tested backend image to the taskflow-backend ECR repository"
+        type: boolean
+        default: true
+      deploy_backend:
+        description: "Update the existing backend ECS service (also requires publish_image)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-docker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      TASKFLOW_DATA_ENV: test
+      TEST_DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - name: Install system and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential default-libmysqlclient-dev pkg-config
+          python -m pip install -r requirements.lock
+      - name: Check Django configuration and migrations
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+  test:
+    name: Test
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      TASKFLOW_DATA_ENV: test
+      TEST_DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential default-libmysqlclient-dev pkg-config
+          python -m pip install -r requirements.lock
+      - name: Run backend tests against disposable local data
+        run: python -m pytest test -q
+      - name: Test deployment helpers without AWS
+        working-directory: .
+        run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+  docker:
+    name: Create backend Docker image
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      IMAGE_TAG: taskflow-backend:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v4
+      - name: Build backend image without runtime credentials
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: ${{ env.IMAGE_TAG }}
+      - name: Smoke-test backend container without RDS
+        run: python3 .github/scripts/smoke_backend_image.py "$IMAGE_TAG"
+      - name: Save tested image for the explicitly requested publish job
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_image && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        run: docker save "$IMAGE_TAG" --output /tmp/taskflow-backend.tar
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_image && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        with:
+          name: backend-docker-image
+          path: /tmp/taskflow-backend.tar
+          retention-days: 1
+
+  publish:
+    name: Publish backend to ECR (manual approval)
+    needs: docker
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_image && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: backend-production
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image_uri: ${{ steps.push.outputs.image_uri }}
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
+      AWS_ROLE_ARN: ${{ vars.BACKEND_AWS_ROLE_ARN }}
+      ECR_REPOSITORY: taskflow-backend
+      IMAGE_TAG: taskflow-backend:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Validate publishing configuration
+        run: |
+          set -euo pipefail
+          : "${AWS_ROLE_ARN:?Set BACKEND_AWS_ROLE_ARN.}"
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-docker-image
+          path: /tmp/backend-image
+      - name: Load the tested image
+        run: docker load --input /tmp/backend-image/taskflow-backend.tar
+      - name: Authenticate to AWS using OIDC
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: backend-ecr-${{ github.run_id }}
+      - name: Push the tested image
+        id: push
+        run: |
+          set -euo pipefail
+          repository_uri="$(aws ecr describe-repositories --repository-names "$ECR_REPOSITORY" --region "$AWS_REGION" --query 'repositories[0].repositoryUri' --output text)"
+          registry="${repository_uri%%/*}"
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
+          trap 'docker logout "$registry"' EXIT
+          image_uri="${repository_uri}:${IMAGE_TAG#*:}"
+          docker tag "$IMAGE_TAG" "$image_uri"
+          docker push "$image_uri"
+          digest="$(aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=${IMAGE_TAG#*:}" --region "$AWS_REGION" --query 'imageDetails[0].imageDigest' --output text)"
+          printf 'image_uri=%s@%s\n' "$repository_uri" "$digest" >> "$GITHUB_OUTPUT"
+          printf '### Backend image published\n\n`%s@%s`\n' "$repository_uri" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy backend to ECS (manual approval)
+    needs: publish
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_image && inputs.deploy_backend && needs.publish.outputs.image_uri != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: backend-production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
+      AWS_ROLE_ARN: ${{ vars.BACKEND_AWS_ROLE_ARN }}
+      ECS_CLUSTER: ${{ vars.BACKEND_ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.BACKEND_ECS_SERVICE }}
+      ECS_CONTAINER_NAME: ${{ vars.BACKEND_ECS_CONTAINER_NAME || 'backend' }}
+      IMAGE_URI: ${{ needs.publish.outputs.image_uri }}
+      ECS_PUBLIC_PORT: ${{ vars.BACKEND_PUBLIC_PORT || '443' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate backend deployment variables
+        run: python3 .github/scripts/deploy_backend.py --validate-only
+      - name: Authenticate to AWS using OIDC
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: backend-deploy-${{ github.run_id }}
+      - name: Update the existing backend service and verify rollout
+        run: python3 .github/scripts/deploy_backend.py

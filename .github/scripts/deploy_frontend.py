@@ -66,16 +66,18 @@ def record_success(config, task_definition_arn):
     print(f"Deployed {config['IMAGE_URI']} to {config['ECS_CLUSTER']}/{config['ECS_SERVICE']}.")
     print(f"Active task definition: {task_definition_arn}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    label = os.environ.get("ECS_APPLICATION_LABEL", "Frontend")
+    public_port = os.environ.get("ECS_PUBLIC_PORT", "8080")
     if summary:
         with Path(summary).open("a", encoding="utf-8") as report:
             report.write(
-                "### Frontend deployed to ECS\n\n"
+                f"### {label} deployed to ECS\n\n"
                 f"- Image: `{config['IMAGE_URI']}`\n"
                 f"- Cluster: `{config['ECS_CLUSTER']}`\n"
                 f"- Service: `{config['ECS_SERVICE']}`\n"
                 f"- Task definition: `{task_definition_arn}`\n\n"
-                "Open the running task's current public IP on port 8080. "
-                "Task replacement can change that IP.\n"
+                f"Configured public port: {public_port}. "
+                "Task replacement can change the public IP. Update DNS or frontend configuration as required.\n"
             )
 
 

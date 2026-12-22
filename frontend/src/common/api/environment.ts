@@ -2,7 +2,9 @@ const supportedEnvironments = ["local-sqlite", "cloud", "local-sql"] as const;
 
 export type BackendEnvironment = (typeof supportedEnvironments)[number];
 
-export const BACKEND_ENVIRONMENTS: readonly BackendEnvironment[] = import.meta.env.DEV
+const allowLocalChoices = import.meta.env.DEV && import.meta.env.VITE_CLOUD_ONLY !== "true";
+
+export const BACKEND_ENVIRONMENTS: readonly BackendEnvironment[] = allowLocalChoices
   ? supportedEnvironments
   : ["cloud"];
 
@@ -12,7 +14,7 @@ export function getBackendEnvironment(): BackendEnvironment {
   const stored = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(storageKey);
   return BACKEND_ENVIRONMENTS.includes(stored as BackendEnvironment)
     ? (stored as BackendEnvironment)
-    : import.meta.env.DEV
+    : allowLocalChoices
       ? "local-sqlite"
       : "cloud";
 }

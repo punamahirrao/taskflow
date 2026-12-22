@@ -262,6 +262,7 @@ disposable test data.
 
 | Guide | Contents |
 | --- | --- |
+| [Backend ECS deployment without a load balancer](docs/BACKEND-ECS-NO-LOAD-BALANCER.md) | Backend Docker image, separate release workflow, direct-task HTTPS, AWS setup, and frontend connection. |
 | [Frontend guide](frontend/README.md) | Feature structure, shared state, organization navigation, labels, and styling conventions. |
 | [Backend architecture](backend/ARCHITECTURE.md) | Domain boundaries, API routes, permissions, and database settings profiles. |
 | [Database and environment guide](docs/DATABASE-AND-PREPROD.md) | Data isolation, sample scenarios, integrity checks, and backups. |

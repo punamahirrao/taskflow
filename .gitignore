@@ -41,6 +41,8 @@ backend/backups/
 *.db-*
 *.db.*
 backend/media/
+backend/certs/
+backend/staticfiles/
 backend/PREPROD-ACCESS.local.md
 backend/*-ACCESS.local.md
 frontend/storybook-static/

@@ -5,6 +5,15 @@ import os
 from .base import *  # noqa: F403
 
 DEBUG = False
+MIDDLEWARE = list(MIDDLEWARE)  # noqa: F405
+MIDDLEWARE.insert(
+    MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 SECRET_KEY = os.environ.get(f"{DATA_ENV.upper()}_SECRET_KEY") or os.environ.get(  # noqa: F405
     "SECRET_KEY", ""
 )

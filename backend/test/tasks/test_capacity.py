@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
 from test.projects.base import RolesBase
 from projects.models import ProjectMembership
@@ -71,9 +72,11 @@ class SprintCapacityTests(RolesBase):
         self.assertEqual(data["summary"]["headroom_points"], 47)
 
     def test_membership_end_reduces_available_days(self):
-        self.save_plan()
-        ProjectMembership.objects.filter(project=self.project, user=self.member).update(removal_date=date(2026, 12, 17))
-        member = next(row for row in self.as_user(self.owner).get(self.url).json()["members"] if row["id"] == self.member.pk)
+        # This scenario schedules a future removal; it must not expire as CI ages.
+        with patch("projects.repositories.timezone.localdate", return_value=date(2026, 12, 7)):
+            self.save_plan()
+            ProjectMembership.objects.filter(project=self.project, user=self.member).update(removal_date=date(2026, 12, 17))
+            member = next(row for row in self.as_user(self.owner).get(self.url).json()["members"] if row["id"] == self.member.pk)
         self.assertEqual(member["available_days"], 8)
         self.assertEqual(member["available_points"], 16)
 

@@ -1,6 +1,7 @@
 """AWS deployment profile using the configured managed SQL database."""
 
 import os
+from pathlib import Path
 
 os.environ["TASKFLOW_DATA_ENV"] = "cloud"
 
@@ -31,7 +32,16 @@ if DATABASES["default"]["ENGINE"] == "django.db.backends.mysql":  # noqa: F405
         raise ImproperlyConfigured(
             "Set MYSQL_SSL_CA to the AWS RDS CA bundle when using cloud MySQL."
         )
+    ca_path = Path(os.path.expandvars(mysql_ssl_ca)).expanduser()
+    if not ca_path.is_absolute():
+        ca_path = BASE_DIR / ca_path  # noqa: F405
+    if not ca_path.is_file():
+        raise ImproperlyConfigured(
+            "MYSQL_SSL_CA must point to an existing AWS RDS CA certificate bundle."
+        )
     DATABASES["default"].setdefault("OPTIONS", {})["ssl"] = {  # noqa: F405
-        "ca": mysql_ssl_ca
+        "ca": str(ca_path.resolve())
     }
     DATABASES["default"]["OPTIONS"]["ssl_mode"] = "VERIFY_IDENTITY"  # noqa: F405
+    DATABASES["default"]["OPTIONS"]["charset"] = "utf8mb4"  # noqa: F405
+    DATABASES["default"]["OPTIONS"]["connect_timeout"] = 10  # noqa: F405
