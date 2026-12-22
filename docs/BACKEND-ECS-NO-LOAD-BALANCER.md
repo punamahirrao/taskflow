@@ -13,26 +13,31 @@ creating any ECS service:
 1. Configure a GitHub OIDC IAM role allowed to push to `taskflow-backend` in
    `eu-north-1`. The permission example is
    `deploy/backend/iam-ecr-publish.example.json`; replace `YOUR_ACCOUNT_ID` before
-   attaching it. Configure the role's trust for this repository's
-   `backend-production` GitHub environment as explained in step 9 below.
+   attaching it. Configure the role's trust for this repository's `main` branch
+   as explained in step 9 below. The ready-to-copy trust policy is
+   `deploy/backend/iam-github-oidc-trust.example.json`.
 2. In GitHub **Settings -> Secrets and variables -> Actions -> Variables**, add
    `AWS_REGION=eu-north-1` and `BACKEND_AWS_ROLE_ARN=<your OIDC role ARN>`.
-3. Configure the GitHub environment `backend-production` and its protection
-   rules. The IAM role trust must match the environment subject, not just the
-   existing frontend workflow's branch subject.
+3. Use repository-level GitHub variables, as the frontend does. No GitHub
+   environment is needed. If the role previously trusted `backend-production`,
+   change its trust to the branch subject before using this updated workflow.
 4. Once the local files have been explicitly approved for publishing and made
    available on GitHub's default branch, open **Actions -> Backend CI and ECS
    Deployment -> Run workflow** on that branch.
-5. Leave `publish_image` checked (the default) and `deploy_backend` unchecked.
-6. Approve the environment job if required and wait for **Publish backend to ECR**
-   to succeed. The image URI/digest appears in the job summary. In AWS Console,
+5. Pushes to the default branch and manual runs on that branch publish and then
+   deploy automatically, exactly like the frontend. There are no publish/deploy
+   checkboxes. PRs and other branches only build/test.
+6. Wait for **Create Docker Image / Push to ECR** to succeed. The image URI/digest
+   appears in the job summary. In AWS Console,
    open **ECR -> Private repositories -> taskflow-backend -> Images** to see it.
 
 The publish destination is fixed to `taskflow-backend`; it does not use the
 frontend repository variable. Each image gets a unique
 `<commit SHA>-<workflow run ID>-<attempt>` tag. No ECS variables, running backend,
-or database credentials are required for this publish-only run. The workflow
-builds, tests, and pushes the image; creating the ECR repository alone does not
+or database credentials are required to build/publish. ECS deployment runs after
+publication and requires the separate ECS configuration. A deployment failure
+does not undo a successful ECR publication. The workflow builds, tests, and
+pushes the image; creating the ECR repository alone does not
 configure the GitHub role or grant publishing permission.
 
 ## Architecture and limitations
@@ -73,7 +78,7 @@ requested direct-task design.
 | `backend/Dockerfile` | Linux/amd64 production image, Gunicorn, non-root runtime, public RDS CA, collected static files |
 | `backend/.dockerignore` | Excludes env files, databases, backups, media, virtual environments, private keys |
 | `backend/scripts/build-docker-image.ps1` | Local build, smoke checks, optional image archive |
-| `.github/workflows/backend-docker.yml` | Separate backend CI, image build, manually requested ECR publication and ECS release |
+| `.github/workflows/backend-docker.yml` | Frontend-style Build -> Test -> Create Docker Image / Push to ECR -> Deploy to ECS |
 | `.github/scripts/deploy_backend.py` | Backend entry point to the existing tested ECS deployment helper |
 | `deploy/backend/ecs-task-definition.https.example.json` | Backend + Caddy + Secrets Manager + EFS example |
 | `deploy/backend/ecs-service.example.json` | Public-subnet, single-task Fargate service with no load balancer |
@@ -132,9 +137,11 @@ docker logout $backendRegistry
 ```
 
 Alternatively, after the workflow is approved and available on GitHub, run it
-with `publish_image=true` and `deploy_backend=false`. No ECS service is needed
-for this publish-only bootstrap. This route also makes ECR publishing independent
-of the developer machine's AWS credentials.
+on the default branch. The image is published before ECS deployment is attempted.
+If the backend ECS service is not configured yet, that final job will fail with a
+configuration error; the image remains available in ECR for service creation.
+This route also makes ECR publishing independent of the developer machine's AWS
+credentials.
 
 ## 3. Prepare runtime secrets and IAM roles
 
@@ -259,6 +266,9 @@ zero-downtime deployments. The equivalent service template is
 
 The workflow updates an **existing** service. It does not create one, modify
 security groups, run migrations, change the desired count, or attach a load balancer.
+If the backend service has not been created, complete steps 3–6 before enabling
+deployment. The job reports the exact `BACKEND_ECS_*` variables that are missing;
+it must not be pointed at the frontend service to bypass this configuration.
 
 ## 7. Point the API domain at the task and verify HTTPS
 
@@ -317,8 +327,8 @@ rebuilding the frontend, as long as the API hostname remains unchanged.
 
 ## 9. Configure the separate backend GitHub workflow
 
-After the files are explicitly approved for publishing, add these repository or
-`backend-production` environment variables in GitHub:
+After the files are explicitly approved for publishing, add these repository
+variables in GitHub (Settings -> Secrets and variables -> Actions -> Variables):
 
 | Variable | Example / source |
 | --- | --- |
@@ -330,19 +340,24 @@ After the files are explicitly approved for publishing, add these repository or
 | `BACKEND_ECS_CONTAINER_NAME` | `backend` |
 | `BACKEND_PUBLIC_PORT` | `443` |
 
-Create GitHub environment **backend-production**. Configure required reviewers
-where supported by your GitHub plan, prevent self-review if appropriate, and
-restrict its deployment branches to the default branch. The environment name
-alone does not enforce approval unless protection rules are configured.
+There is no GitHub environment on either release job, matching the frontend.
+An existing `backend-production` environment can remain unused. Move any backend
+variables stored only in that environment to repository variables.
 
-Create a dedicated GitHub OIDC IAM role. Its trust policy must match this
-repository's **backend-production environment subject**, not only the old
-frontend branch subject. The normal format is
-`repo:OWNER/REPOSITORY:environment:backend-production`. This repository's recorded
-OIDC setup uses immutable owner/repository IDs, so preserve that format when
-constructing the backend environment subject. See the existing frontend setup
-summary and GitHub's OIDC reference. Do not allow arbitrary repositories or use
-long-lived access-key secrets.
+Create a dedicated GitHub OIDC IAM role whose trust matches the `main` branch.
+Use `deploy/backend/iam-github-oidc-trust.example.json`, which matches the
+documented account/repository IDs from the frontend setup. Verify the account
+and repository details before applying it. The subject is:
+
+```text
+repo:punamahirrao@36664017/taskflow@1395652282:ref:refs/heads/main
+```
+
+If the existing role only trusts `:environment:backend-production`, update its
+trust in AWS before running the new workflow. Keep its publishing permissions,
+including `ecr:BatchGetImage`, and add the ECS permissions below when configuring
+deployment. Editing the local JSON example does not update AWS. Do not use
+long-lived access-key secrets or allow unrelated repositories.
 
 Scope the role's permissions to:
 
@@ -364,39 +379,35 @@ sidecars, runtime settings, mounts, secret references, and the existing network.
 
 In **GitHub -> Actions -> Backend CI and ECS Deployment -> Run workflow**:
 
-1. Select the default branch.
-2. For publish-only bootstrap: `publish_image=true`, `deploy_backend=false`.
-3. For an existing backend service release: set both values to `true`.
-4. Review/approve protected environment jobs.
+1. Select the default branch. A qualifying push to that branch starts the same flow.
+2. The jobs run in order: Build and check -> Test -> Create Docker Image / Push
+   to ECR -> Deploy to ECS.
+3. No extra GitHub environment or input checkbox is required.
+4. Ensure the role trusts `main`, backend repository variables are configured,
+   and the existing backend ECS service is ready for updates.
 5. Wait for the deployment job to verify the **new** ECS revision completed. A
    rollback to a stable old revision is reported as failure, not success.
 6. Obtain the replacement task IP and update the API DNS record.
 7. Check HTTPS, readiness, Google login, and an authorized application operation.
 8. Verify uploaded files still exist after the task replacement.
 
-Pushes/PRs run Django checks, tests, a Docker build, and the dummy-credential
-container smoke test. They do **not** authenticate to AWS, publish an image, or
-deploy. Manual runs default to publishing the image, with ECS deployment off.
-ECR publishing/deployment uses GitHub
-OIDC; database credentials stay in ECS Secrets Manager references.
+Like the frontend, qualifying pushes/manual runs on the default branch publish
+and deploy. PRs and other branches only run checks/builds and do not authenticate
+to AWS. ECR publishing/deployment uses GitHub OIDC; database credentials stay in
+ECS Secrets Manager references.
 
-Publishing and deployment are separate approval-gated jobs. The workflow carries
-the tested image between jobs as a short-lived GitHub artifact, then deploys its
-ECR digest. Artifacts contain the image and non-secret build metadata, never local env/database files.
-The artifact also records the original build tag in `backend-image.json`.
-Publishing loads and verifies that tag instead of recalculating it from the
-publish job's retry attempt. A full rerun replaces the previous image artifact;
-retrying only failed publish jobs reuses the saved build tag.
+Building and publishing happen in the same Docker job on the same runner, using
+one image tag. There is no separate Publish job or image-artifact handoff, so
+the previous cross-attempt `-1` versus `-2` mismatch is eliminated. The deployment
+job consumes the published ECR digest. Retrying deployment alone reuses that
+output; retrying the Docker job rebuilds and publishes its own tagged image.
 
 ## Release checks and recovery
 
 - Inspect ECS service events and the backend/proxy CloudWatch streams.
-- If a publish retry reports `No such image` with an attempt suffix such as `-2`
-  while the successful build was attempt `-1`, the old workflow recalculated the
-  tag incorrectly. Use **Re-run all jobs** as a workaround for an existing run,
-  or start a new workflow after the artifact-metadata fix is available on GitHub.
-  Re-running an old run uses that run's original workflow revision. If its image
-  artifact has expired, start a new workflow run.
+- If an old run has a separate manual Publish job or asks for an image with the
+  wrong retry suffix, start a fresh run after the frontend-style workflow update
+  is available on GitHub. Re-running an old run uses its original workflow revision.
 - If ECR login succeeds and all layers upload but a HEAD request to
   `/manifests/<tag>` returns 403, verify the publishing role has
   `ecr:BatchGetImage` on `taskflow-backend`. The earlier publishing-policy example

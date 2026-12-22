@@ -20,23 +20,47 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class BackendWorkflowTests(unittest.TestCase):
     @unittest.skipIf(yaml is None, "PyYAML is installed by the backend CI dependency step")
-    def test_remote_jobs_require_explicit_manual_inputs_and_environment(self):
+    def test_backend_uses_the_same_release_triggers_and_jobs_as_frontend(self):
         workflow = yaml.load(
             (ROOT / ".github/workflows/backend-docker.yml").read_text(),
             Loader=yaml.BaseLoader,
         )
-        inputs = workflow["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(inputs["publish_image"]["default"], "true")
-        self.assertEqual(inputs["deploy_backend"]["default"], "false")
-        for job in ["publish", "deploy"]:
-            self.assertIn("workflow_dispatch", workflow["jobs"][job]["if"])
-            self.assertIn("inputs.publish_image", workflow["jobs"][job]["if"])
-            self.assertEqual(workflow["jobs"][job]["environment"], "backend-production")
-        self.assertIn("inputs.deploy_backend", workflow["jobs"]["deploy"]["if"])
-        self.assertEqual(workflow["jobs"]["publish"]["env"]["ECR_REPOSITORY"], "taskflow-backend")
-        self.assertNotIn("IMAGE_TAG", workflow["jobs"]["publish"]["env"])
-        for job in ["build", "test", "docker"]:
+        frontend = yaml.load(
+            (ROOT / ".github/workflows/frontend-docker.yml").read_text(),
+            Loader=yaml.BaseLoader,
+        )
+        self.assertEqual(set(workflow["jobs"]), set(frontend["jobs"]))
+        self.assertEqual(set(workflow["on"]), set(frontend["on"]))
+        self.assertFalse(workflow["on"]["workflow_dispatch"])
+        self.assertEqual(workflow["jobs"]["docker"]["env"]["PUBLISH_TO_ECR"], frontend["jobs"]["docker"]["env"]["PUBLISH_TO_ECR"])
+        self.assertEqual(workflow["jobs"]["deploy"]["if"], frontend["jobs"]["deploy"]["if"])
+        for job in workflow["jobs"].values():
+            self.assertNotIn("environment", job)
+        docker = workflow["jobs"]["docker"]
+        self.assertEqual(docker["env"]["ECR_REPOSITORY"], "taskflow-backend")
+        build_step = next(step for step in docker["steps"] if step.get("uses", "").startswith("docker/build-push-action@"))
+        push_step = next(step for step in docker["steps"] if step.get("id") == "push")
+        self.assertEqual(build_step["with"]["tags"], "${{ env.IMAGE_TAG }}")
+        self.assertIn('docker tag "$IMAGE_TAG"', push_step["run"])
+        self.assertEqual(push_step["if"], "env.PUBLISH_TO_ECR == 'true'")
+        auth = next(step for step in docker["steps"] if step.get("uses", "").startswith("aws-actions/configure-aws-credentials@"))
+        self.assertEqual(auth["if"], "env.PUBLISH_TO_ECR == 'true'")
+        self.assertEqual(workflow["jobs"]["deploy"]["needs"], "docker")
+        self.assertEqual(workflow["jobs"]["deploy"]["env"]["IMAGE_URI"], "${{ needs.docker.outputs.image_uri }}")
+        deployment_step = next(step for step in workflow["jobs"]["deploy"]["steps"] if step.get("name") == "Validate backend deployment variables")
+        for variable in ("BACKEND_AWS_ROLE_ARN", "BACKEND_ECS_CLUSTER", "BACKEND_ECS_SERVICE", "BACKEND_ECS_CONTAINER_NAME"):
+            self.assertIn(variable, deployment_step["run"])
+        self.assertFalse(any("artifact@" in step.get("uses", "") for step in docker["steps"]))
+        for job in ["build", "test"]:
             self.assertNotIn("id-token", workflow["jobs"][job].get("permissions", {}))
+
+    def test_backend_trust_uses_the_main_branch_like_frontend(self):
+        policy = json.loads((ROOT / "deploy/backend/iam-github-oidc-trust.example.json").read_text())
+        conditions = policy["Statement"][0]["Condition"]["StringEquals"]
+        self.assertEqual(conditions["token.actions.githubusercontent.com:aud"], "sts.amazonaws.com")
+        subject = conditions["token.actions.githubusercontent.com:sub"]
+        self.assertTrue(subject.endswith(":ref:refs/heads/main"))
+        self.assertNotIn(":environment:", subject)
 
     def test_backend_summary_is_labeled_correctly(self):
         config = {"IMAGE_URI": "example/backend@sha256:example", "ECS_CLUSTER": "cluster", "ECS_SERVICE": "backend"}
