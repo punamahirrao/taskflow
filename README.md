@@ -152,6 +152,11 @@ $env:TASKFLOW_DATA_ENV = "development"
 For subsequent starts, run `./backend/run-local-sqlite.ps1` from the repository
 root. Apply migrations after pulling changes that introduce new migrations.
 
+For the cloud MySQL profile, run `./backend/run-cloud-profile.ps1` instead. It
+starts the local API on port 8004; the local SQLite API uses port 8000. When
+the cloud settings are already active, `python manage.py runserver` also
+defaults to port 8004. An explicitly supplied port takes precedence.
+
 ### 2. Configure and start the frontend
 
 In a second terminal, starting from the repository root:

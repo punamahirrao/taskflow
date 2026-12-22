@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    # Application commands take precedence over Django's staticfiles commands.
+    "dashboard",
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework_simplejwt",
@@ -56,7 +58,6 @@ INSTALLED_APPS = [
     "projects",
     "tasks",
     "documents",
-    "dashboard",
 ]
 
 MIDDLEWARE = [
