@@ -13,6 +13,7 @@
       "Action": [
         "ecr:DescribeRepositories",
         "ecr:DescribeImages",
+        "ecr:BatchGetImage",
         "ecr:BatchCheckLayerAvailability",
         "ecr:InitiateLayerUpload",
         "ecr:UploadLayerPart",

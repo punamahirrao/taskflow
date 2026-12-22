@@ -112,13 +112,18 @@ jobs:
         run: python3 .github/scripts/smoke_backend_image.py "$IMAGE_TAG"
       - name: Save tested image for the explicitly requested publish job
         if: github.event_name == 'workflow_dispatch' && inputs.publish_image && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        run: docker save "$IMAGE_TAG" --output /tmp/taskflow-backend.tar
+        run: |
+          docker save "$IMAGE_TAG" --output /tmp/taskflow-backend.tar
+          python3 .github/scripts/backend_image_artifact.py write --image "$IMAGE_TAG" --output /tmp/backend-image.json
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' && inputs.publish_image && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
           name: backend-docker-image
-          path: /tmp/taskflow-backend.tar
+          path: |
+            /tmp/taskflow-backend.tar
+            /tmp/backend-image.json
           retention-days: 1
+          overwrite: true
 
   publish:
     name: Publish backend to ECR (manual approval)
@@ -136,8 +141,8 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION || 'eu-north-1' }}
       AWS_ROLE_ARN: ${{ vars.BACKEND_AWS_ROLE_ARN }}
       ECR_REPOSITORY: taskflow-backend
-      IMAGE_TAG: taskflow-backend:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
+      - uses: actions/checkout@v6
       - name: Validate publishing configuration
         run: |
           set -euo pipefail
@@ -146,8 +151,12 @@ jobs:
         with:
           name: backend-docker-image
           path: /tmp/backend-image
-      - name: Load the tested image
-        run: docker load --input /tmp/backend-image/taskflow-backend.tar
+      - name: Load the tested image using its original build tag
+        run: |
+          python3 .github/scripts/backend_image_artifact.py load \
+            --metadata /tmp/backend-image/backend-image.json \
+            --archive /tmp/backend-image/taskflow-backend.tar \
+            --github-env "$GITHUB_ENV"
       - name: Authenticate to AWS using OIDC
         uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502
         with:
@@ -159,6 +168,10 @@ jobs:
         run: |
           set -euo pipefail
           repository_uri="$(aws ecr describe-repositories --repository-names "$ECR_REPOSITORY" --region "$AWS_REGION" --query 'repositories[0].repositoryUri' --output text)"
+          # Docker checks the manifest during push. Verify that permission before
+          # uploading layers. A missing new tag is an expected API-level failure
+          # in a successful response; missing IAM permission fails the CLI call.
+          aws ecr batch-get-image --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=${IMAGE_TAG#*:}" --region "$AWS_REGION" --output json > /dev/null
           registry="${repository_uri%%/*}"
           aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
           trap 'docker logout "$registry"' EXIT

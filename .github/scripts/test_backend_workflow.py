@@ -34,6 +34,7 @@ class BackendWorkflowTests(unittest.TestCase):
             self.assertEqual(workflow["jobs"][job]["environment"], "backend-production")
         self.assertIn("inputs.deploy_backend", workflow["jobs"]["deploy"]["if"])
         self.assertEqual(workflow["jobs"]["publish"]["env"]["ECR_REPOSITORY"], "taskflow-backend")
+        self.assertNotIn("IMAGE_TAG", workflow["jobs"]["publish"]["env"])
         for job in ["build", "test", "docker"]:
             self.assertNotIn("id-token", workflow["jobs"][job].get("permissions", {}))
 
@@ -48,6 +49,23 @@ class BackendWorkflowTests(unittest.TestCase):
             self.assertIn("Backend deployed", summary.read_text())
             self.assertIn("443", summary.read_text())
             self.assertNotIn("Frontend", summary.read_text())
+
+    def test_publishing_policy_covers_manifest_checks_and_scopes_repository_access(self):
+        policy = json.loads((ROOT / "deploy/backend/iam-ecr-publish.example.json").read_text())
+        grants = [statement for statement in policy["Statement"] if statement["Effect"] == "Allow"]
+        repository = next(statement for statement in grants if statement["Sid"] == "PublishOnlyTaskflowBackend")
+        required = {
+            "ecr:BatchGetImage", "ecr:BatchCheckLayerAvailability",
+            "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
+            "ecr:CompleteLayerUpload", "ecr:PutImage",
+            "ecr:DescribeRepositories", "ecr:DescribeImages",
+        }
+        self.assertTrue(required.issubset(set(repository["Action"])))
+        self.assertTrue(repository["Resource"].endswith(":repository/taskflow-backend"))
+        self.assertNotIn("*", repository["Resource"])
+        wildcard = [statement for statement in grants if statement["Resource"] == "*"]
+        self.assertEqual(len(wildcard), 1)
+        self.assertEqual(wildcard[0]["Action"], "ecr:GetAuthorizationToken")
 
     def test_backend_https_example_has_no_load_balancer_or_plaintext_secrets(self):
         folder = ROOT / "deploy/backend"

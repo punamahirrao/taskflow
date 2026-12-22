@@ -348,7 +348,7 @@ Scope the role's permissions to:
 
 - `ecr:GetAuthorizationToken` on `*` (the operation does not support repository scoping).
 - ECR repository lookup/image lookup and upload operations for `taskflow-backend`:
-  `DescribeRepositories`, `DescribeImages`, `BatchCheckLayerAvailability`,
+  `DescribeRepositories`, `DescribeImages`, `BatchGetImage`, `BatchCheckLayerAvailability`,
   `InitiateLayerUpload`, `UploadLayerPart`, `CompleteLayerUpload`, `PutImage`.
 - ECS `DescribeServices`, `DescribeTaskDefinition`, `RegisterTaskDefinition`, and
   `UpdateService`, scoped wherever the operation supports it to the backend
@@ -382,11 +382,31 @@ OIDC; database credentials stay in ECS Secrets Manager references.
 
 Publishing and deployment are separate approval-gated jobs. The workflow carries
 the tested image between jobs as a short-lived GitHub artifact, then deploys its
-ECR digest. Artifacts contain the image only, never local env/database files.
+ECR digest. Artifacts contain the image and non-secret build metadata, never local env/database files.
+The artifact also records the original build tag in `backend-image.json`.
+Publishing loads and verifies that tag instead of recalculating it from the
+publish job's retry attempt. A full rerun replaces the previous image artifact;
+retrying only failed publish jobs reuses the saved build tag.
 
 ## Release checks and recovery
 
 - Inspect ECS service events and the backend/proxy CloudWatch streams.
+- If a publish retry reports `No such image` with an attempt suffix such as `-2`
+  while the successful build was attempt `-1`, the old workflow recalculated the
+  tag incorrectly. Use **Re-run all jobs** as a workaround for an existing run,
+  or start a new workflow after the artifact-metadata fix is available on GitHub.
+  Re-running an old run uses that run's original workflow revision. If its image
+  artifact has expired, start a new workflow run.
+- If ECR login succeeds and all layers upload but a HEAD request to
+  `/manifests/<tag>` returns 403, verify the publishing role has
+  `ecr:BatchGetImage` on `taskflow-backend`. The earlier publishing-policy example
+  omitted this action; use the corrected `iam-ecr-publish.example.json`. AWS's
+  [required push permissions](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-push-iam.html)
+  include manifest access. Update the IAM permission policy attached to the role;
+  OIDC trust is already working if role assumption succeeded. The workflow now
+  checks this permission before uploading image layers. If the permission is
+  allowed and the failure persists, check for explicit denies in the repository
+  policy, permission boundary, or organization policies.
 - A failed DB readiness check usually means credentials, TLS, database routing,
   or security-group access needs attention.
 - A certificate error usually means DNS still points at the previous task or
